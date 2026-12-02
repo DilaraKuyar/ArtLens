@@ -1,0 +1,96 @@
+# ArtLens
+
+ArtLens is a university Image Processing group project for recognizing artworks from photographs. Users can capture an artwork with their phone camera or upload an image from their gallery to identify its art style, likely artist, and closest known artwork match.
+
+## Project Objectives
+
+- **Art Style Classification:** Predict the art movement or style of a given artwork along with confidence scores.
+- **Artist Prediction:** Identify the most likely artist(s) associated with the artwork.
+- **Artwork Matching:** Match the input image against a reference database of artworks and report similarity scores.
+
+## System Architecture
+
+ArtLens is organized around a client-server architecture:
+
+1. **Mobile Application (`mobile/`):** Built with React Native, Expo, and TypeScript. Handles camera capture, gallery image selection, image preview, multipart upload to the backend, and displaying analysis results.
+2. **Python Backend (`backend/`):** Built with FastAPI. Exposes REST endpoints for health checks (`GET /health`) and artwork analysis (`POST /api/analyze`).
+3. **Image Processing & Machine Learning Pipeline (Planned):** Will perform image preprocessing, style classification, artist prediction, and feature-based artwork matching before returning structured predictions to the mobile app.
+
+## Technology Stack
+
+### Currently Implemented
+- **Mobile:** React Native, Expo SDK 58, Expo Router, TypeScript, `expo-camera`, `expo-image-picker`, `expo-file-system`, `expo/fetch`
+- **Backend:** Python 3.11, FastAPI, Uvicorn, `python-multipart`
+
+### Planned
+- **Image Processing:** OpenCV, Pillow / NumPy preprocessing pipeline
+- **Machine Learning & Matching:** Deep learning models for style and artist classification, visual feature extraction and similarity search for artwork matching
+
+## Project Structure
+
+```text
+ArtLens/
+├── backend/
+│   ├── src/                # Planned image processing and ML modules
+│   ├── main.py             # FastAPI application and endpoints
+│   └── requirements.txt    # Python dependencies
+├── data/                   # Datasets and sample artwork files
+├── docs/                   # Project documentation and development logs
+├── mobile/
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── _layout.tsx # Stack navigation layout
+│   │   │   ├── index.tsx   # Home screen (camera, gallery, preview, upload)
+│   │   │   └── result.tsx  # Analysis results screen
+│   │   └── services/
+│   │       └── api.ts      # Backend API client
+│   └── package.json        # Mobile dependencies and scripts
+├── models/                 # Trained model weights (planned)
+└── notebooks/              # Experiments and model training notebooks
+```
+
+## Getting Started
+
+### Prerequisites
+- Python 3.11
+- Node.js and npm
+- Expo Go installed on a physical mobile device (or an iOS/Android emulator)
+
+### Backend Setup
+
+From the repository root, create and activate a Python 3.11 virtual environment, install dependencies, and start the FastAPI server:
+
+```bash
+# Windows (PowerShell)
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir backend
+```
+
+```bash
+# macOS / Linux
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir backend
+```
+
+Verify the server is running by opening `http://<your-local-ip>:8000/health` in a browser.
+
+### Mobile Application Setup
+
+1. Update `API_BASE_URL` in `mobile/src/services/api.ts` to match your computer's local IP address on the same Wi-Fi network.
+2. Install dependencies and start Expo:
+
+```bash
+cd mobile
+npm install
+npx expo start
+```
+
+3. Scan the QR code with Expo Go on your phone.
+
+## Current Status
+
+The end-to-end mobile-to-backend prototype is functional. Users can capture or select an image, upload it to the FastAPI backend, and view structured results on the results screen. Currently, the `/api/analyze` endpoint returns mock analysis data (`"mock": true`); real image preprocessing, model inference, and artwork matching integration are pending.
