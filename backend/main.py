@@ -1,4 +1,9 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, File, UploadFile
+
+try:
+    from backend.src.analysis import analyze_artwork as run_artwork_analysis
+except ModuleNotFoundError:
+    from src.analysis import analyze_artwork as run_artwork_analysis
 
 app = FastAPI(title="Art Recognition API")
 
@@ -10,24 +15,5 @@ def health_check():
 
 @app.post("/api/analyze")
 async def analyze_artwork(file: UploadFile = File(...)):
-    return {
-        "filename": file.filename,
-        "mock": True,
-        "styles": [
-            {
-                "name": "Post-Impressionism",
-                "confidence": 0.92
-            }
-        ],
-        "artists": [
-            {
-                "name": "Vincent van Gogh",
-                "confidence": 0.86
-            }
-        ],
-        "match": {
-            "found": True,
-            "title": "The Starry Night",
-            "similarity": 0.95
-        }
-    }
+    image_bytes = await file.read()
+    return run_artwork_analysis(image_bytes, file.filename)

@@ -116,25 +116,64 @@ export default function ResultScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Artwork Match</Text>
           {parsedResult.match?.found ? (
-            <View style={styles.predictionRow}>
-              <View style={styles.predictionHeader}>
-                <Text style={styles.predictionName}>
-                  {parsedResult.match.title || 'Matched Artwork'}
-                </Text>
+            <View style={styles.matchContent}>
+              <View style={styles.predictionRow}>
+                <View style={styles.predictionHeader}>
+                  <Text style={styles.predictionName}>
+                    {parsedResult.match.title || 'Matched Artwork'}
+                  </Text>
+                  {matchSimilarity !== null && (
+                    <Text style={styles.predictionPercent}>{matchSimilarity}%</Text>
+                  )}
+                </View>
                 {matchSimilarity !== null && (
-                  <Text style={styles.predictionPercent}>{matchSimilarity}%</Text>
+                  <View style={styles.progressTrack}>
+                    <View
+                      style={[styles.progressFill, { width: `${matchSimilarity}%` }]}
+                    />
+                  </View>
                 )}
               </View>
-              {matchSimilarity !== null && (
-                <View style={styles.progressTrack}>
-                  <View
-                    style={[styles.progressFill, { width: `${matchSimilarity}%` }]}
-                  />
+
+              {(parsedResult.match.artist ||
+                parsedResult.match.style ||
+                parsedResult.match.genre ||
+                parsedResult.match.year) && (
+                <View style={styles.metadataList}>
+                  {parsedResult.match.artist && (
+                    <View style={styles.metadataRow}>
+                      <Text style={styles.metadataLabel}>Artist</Text>
+                      <Text style={styles.metadataValue}>{parsedResult.match.artist}</Text>
+                    </View>
+                  )}
+                  {parsedResult.match.style && (
+                    <View style={styles.metadataRow}>
+                      <Text style={styles.metadataLabel}>Style</Text>
+                      <Text style={styles.metadataValue}>{parsedResult.match.style}</Text>
+                    </View>
+                  )}
+                  {parsedResult.match.genre && (
+                    <View style={styles.metadataRow}>
+                      <Text style={styles.metadataLabel}>Genre</Text>
+                      <Text style={styles.metadataValue}>{parsedResult.match.genre}</Text>
+                    </View>
+                  )}
+                  {parsedResult.match.year && (
+                    <View style={styles.metadataRow}>
+                      <Text style={styles.metadataLabel}>Year</Text>
+                      <Text style={styles.metadataValue}>{parsedResult.match.year}</Text>
+                    </View>
+                  )}
                 </View>
               )}
             </View>
           ) : (
-            <Text style={styles.emptyText}>No matching artwork found.</Text>
+            <View style={styles.noMatchContainer}>
+              <Text style={styles.noMatchTitle}>No Match Found</Text>
+              <Text style={styles.emptyText}>
+                No matching artwork was found in the database.
+              </Text>
+            </View>
           )}
         </View>
 
@@ -246,6 +285,40 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 15,
     color: '#666666',
+  },
+  noMatchContainer: {
+    gap: 4,
+  },
+  noMatchTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#222222',
+  },
+  matchContent: {
+    gap: 14,
+  },
+  metadataList: {
+    borderTopWidth: 1,
+    borderTopColor: '#ECE8E0',
+    paddingTop: 12,
+    gap: 8,
+  },
+  metadataRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
+  metadataLabel: {
+    fontSize: 14,
+    color: '#666666',
+  },
+  metadataValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#222222',
+    flexShrink: 1,
+    textAlign: 'right',
   },
   primaryButton: {
     backgroundColor: '#222222',

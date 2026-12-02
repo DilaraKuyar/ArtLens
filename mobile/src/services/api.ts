@@ -10,8 +10,13 @@ export interface PredictionItem {
 
 export interface ArtworkMatch {
   found: boolean;
-  title?: string;
-  similarity?: number;
+  id?: number | null;
+  title?: string | null;
+  artist?: string | null;
+  style?: string | null;
+  genre?: string | null;
+  year?: string | null;
+  similarity?: number | null;
 }
 
 export interface AnalyzeResponse {

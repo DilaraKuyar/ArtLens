@@ -13,8 +13,8 @@ ArtLens is a university Image Processing group project for recognizing artworks 
 ArtLens is organized around a client-server architecture:
 
 1. **Mobile Application (`mobile/`):** Built with React Native, Expo, and TypeScript. Handles camera capture, gallery image selection, image preview, multipart upload to the backend, and displaying analysis results.
-2. **Python Backend (`backend/`):** Built with FastAPI. Exposes REST endpoints for health checks (`GET /health`) and artwork analysis (`POST /api/analyze`).
-3. **Image Processing & Machine Learning Pipeline (Planned):** Will perform image preprocessing, style classification, artist prediction, and feature-based artwork matching before returning structured predictions to the mobile app.
+2. **Python Backend (`backend/`):** Built with FastAPI. Exposes REST endpoints for health checks (`GET /health`) and artwork analysis (`POST /api/analyze`), backed by a modular analysis pipeline (`backend/src/analysis.py`), metadata lookup (`backend/src/metadata.py`), and temporary mock model functions (`backend/src/mock_models.py`).
+3. **Image Processing & Machine Learning Pipeline (Planned):** Will replace the mock functions with real image preprocessing, style classification, artist prediction, feature-based artwork matching, and dataset metadata lookup.
 
 ## Technology Stack
 
@@ -31,22 +31,32 @@ ArtLens is organized around a client-server architecture:
 ```text
 ArtLens/
 ├── backend/
-│   ├── src/                # Planned image processing and ML modules
-│   ├── main.py             # FastAPI application and endpoints
-│   └── requirements.txt    # Python dependencies
-├── data/                   # Datasets and sample artwork files
-├── docs/                   # Project documentation and development logs
+│   ├── fixtures/
+│   │   └── sample_metadata.csv # Temporary sample artwork metadata for testing
+│   ├── src/
+│   │   ├── __init__.py
+│   │   ├── analysis.py         # Analysis pipeline combining predictions & metadata
+│   │   ├── metadata.py         # CSV metadata loading and artwork lookup
+│   │   └── mock_models.py      # Temporary mock model functions
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── test_analysis.py    # Analysis pipeline unit tests
+│   │   └── test_metadata.py    # Metadata module unit tests
+│   ├── main.py                 # FastAPI application and endpoints
+│   └── requirements.txt        # Python dependencies
+├── data/                       # Datasets and sample artwork files
+├── docs/                       # Project documentation and development logs
 ├── mobile/
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── _layout.tsx # Stack navigation layout
-│   │   │   ├── index.tsx   # Home screen (camera, gallery, preview, upload)
-│   │   │   └── result.tsx  # Analysis results screen
+│   │   │   ├── _layout.tsx     # Stack navigation layout
+│   │   │   ├── index.tsx       # Home screen (camera, gallery, preview, upload)
+│   │   │   └── result.tsx      # Analysis results screen
 │   │   └── services/
-│   │       └── api.ts      # Backend API client
-│   └── package.json        # Mobile dependencies and scripts
-├── models/                 # Trained model weights (planned)
-└── notebooks/              # Experiments and model training notebooks
+│   │       └── api.ts          # Backend API client
+│   └── package.json            # Mobile dependencies and scripts
+├── models/                     # Trained model weights (planned)
+└── notebooks/                  # Experiments and model training notebooks
 ```
 
 ## Getting Started
@@ -91,6 +101,15 @@ npx expo start
 
 3. Scan the QR code with Expo Go on your phone.
 
-## Current Status
+### Running Backend Tests
 
-The end-to-end mobile-to-backend prototype is functional. Users can capture or select an image, upload it to the FastAPI backend, and view structured results on the results screen. Currently, the `/api/analyze` endpoint returns mock analysis data (`"mock": true`); real image preprocessing, model inference, and artwork matching integration are pending.
+From the repository root with the Python 3.11 virtual environment activated:
+
+```bash
+python -m unittest discover -s backend/tests -v
+```
+
+## Current Status & Limitations
+
+- **Implemented:** The end-to-end mobile-to-backend prototype, modular analysis pipeline, sample CSV metadata lookup, extended artwork results UI (including no-match and missing-field handling), and automated backend unit tests are functional.
+- **Current Limitations:** Real image preprocessing, trained style/artist classification models, real artwork matching, and full dataset metadata have not been integrated yet. The `/api/analyze` endpoint currently uses temporary mock model functions (`"mock": true`) and a 5-row sample metadata fixture whose IDs do not correspond to actual WikiArt dataset indices.
