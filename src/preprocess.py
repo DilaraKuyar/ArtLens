@@ -2,12 +2,15 @@
 
 Fonksiyonlar arasında görüntü her zaman RGB, uint8, (H, W, 3) olarak dolaşır.
 
-Adımlar:
-    "detect"        -> tablonun dört köşesini bulur (kenar tespiti + kontur)
-    "perspective"   -> tabloyu düz, önden bakılmış hale getirir
-    "white_balance" -> (Çarşamba) gray-world beyaz dengesi
-    "clahe"         -> (Çarşamba) LAB'ın L kanalında CLAHE
-    "glare"         -> (Çarşamba) parlama tespiti + inpainting
+Adımlar (çalışma sırasıyla):
+    "detect"        -> tablonun dört köşesini bulur (Canny + Hough + kenar desteği)
+    "perspective"   -> tabloyu düz, önden bakılmış hale getirir; kenardaki düz siyah
+                       çerçeveyi (ör. laptop ekranının kenarı) kırpar
+    "glare"         -> parlama lekelerini bulur (HSV: çok parlak + renksiz) ve inpainting ile doldurur
+    "white_balance" -> gray-world beyaz dengesi (renk kaymasını düzeltir)
+    "clahe"         -> LAB'ın L kanalında CLAHE (yerel kontrast; renkleri bozmadan)
+
+Parlama, beyaz dengesi ve kontrast değişmeden önce, yani orijinal renklerde aranır.
 """
 
 import cv2
@@ -22,6 +25,24 @@ MIN_AREA_RATIO = 0.10
 # Bulunan dörtgenin HER kenarının en az bu oranı gerçek kenar piksellerinin üzerinden geçmeli.
 # Böylece rastgele çizgilerden oluşan "hayali" dörtgenler (ör. yüzün üzerinden geçen bir kenar) elenir.
 MIN_EDGE_SUPPORT = 0.5
+# Bir Hough çizgisinin "gerçek kenar" sayılması için üzerindeki kenar pikseli oranı.
+MIN_LINE_CONTINUITY = 0.85
+
+# Kenar kırpma: her kenardan en fazla bu oran kadar düz (dokusuz) şerit kesilir.
+TRIM_MAX_FRAC = 0.15
+# Parlama: HSV'de V bu değerin üstünde VE S bu değerin altındaysa parlama sayılır.
+GLARE_MIN_V = 235
+GLARE_MAX_S = 40
+# Parlama alanı görüntünün bu oranından büyükse inpainting yapılmaz (o artık "leke" değil).
+GLARE_MAX_FRAC = 0.15
+# Beyaz dengesi: düzeltme şiddeti (1 = tam gray-world, 0 = hiç) ve kazanç sınırları.
+# Tablolar çoğu zaman gerçekten tek bir renge baskındır (ör. sıcak kahverengi); tam
+# gray-world bunları griye/maviye çeker. Bu yüzden yarı şiddet kullanıyoruz.
+WB_STRENGTH = 0.5
+WB_GAIN_RANGE = (0.75, 1.33)
+# CLAHE ayarları
+CLAHE_CLIP = 2.0
+CLAHE_TILES = (8, 8)
 
 
 def preprocess(img, steps=None):
@@ -36,17 +57,73 @@ def preprocess(img, steps=None):
     if "detect" in steps and "perspective" in steps:
         quad = detect_painting(out)
         if quad is not None:          # bulunamazsa görüntüyü olduğu gibi kullan
-            out = warp_painting(out, quad)
-
-    # Çarşamba eklenecek adımlar; şimdilik görüntüyü değiştirmiyorlar.
-    if "white_balance" in steps:
-        pass
-    if "clahe" in steps:
-        pass
+            out = trim_borders(warp_painting(out, quad))
     if "glare" in steps:
-        pass
+        out = remove_glare(out)
+    if "white_balance" in steps:
+        out = white_balance(out)
+    if "clahe" in steps:
+        out = apply_clahe(out)
 
     return out
+
+
+def trim_borders(img, max_frac=TRIM_MAX_FRAC):
+    """Kenarlardaki dokusuz şeritleri (ekran çerçevesi, siyah boşluk) kırpar.
+    Her satırın yatay, her sütunun dikey ortalama türev büyüklüğüne (Sobel) bakar:
+    tablonun içi dokulu olduğu için türev yüksektir; çerçeve ve üzerindeki yumuşak
+    yansımalar ise neredeyse düzdür."""
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    gray = cv2.GaussianBlur(gray, (3, 3), 0)
+    h, w = gray.shape
+    row_tex = np.abs(cv2.Sobel(gray, cv2.CV_32F, 1, 0)).mean(axis=1)   # satır başına doku
+    col_tex = np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1)).mean(axis=0)   # sütun başına doku
+    r_thr, c_thr = 0.4 * np.median(row_tex), 0.4 * np.median(col_tex)
+
+    def first_textured(tex, thr, limit):
+        for i in range(limit):
+            if tex[i] >= thr:
+                return i
+        return limit
+
+    top = first_textured(row_tex, r_thr, int(max_frac * h))
+    bottom = h - first_textured(row_tex[::-1], r_thr, int(max_frac * h))
+    left = first_textured(col_tex, c_thr, int(max_frac * w))
+    right = w - first_textured(col_tex[::-1], c_thr, int(max_frac * w))
+    return img[top:bottom, left:right]
+
+
+def remove_glare(img):
+    """Parlama lekelerini bulur ve çevresindeki renklerle doldurur.
+    Parlama = çok parlak (V yüksek) ve neredeyse renksiz (S düşük) pikseller."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+    mask = ((hsv[..., 2] >= GLARE_MIN_V) & (hsv[..., 1] <= GLARE_MAX_S)).astype(np.uint8) * 255
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))   # tek piksellik gürültüyü at
+    frac = (mask > 0).mean()
+    if frac == 0 or frac > GLARE_MAX_FRAC:
+        return img
+    mask = cv2.dilate(mask, np.ones((5, 5), np.uint8))                         # lekenin parlak halesini de al
+    return cv2.inpaint(img, mask, 5, cv2.INPAINT_TELEA)
+
+
+def white_balance(img):
+    """Gray-world beyaz dengesi: her kanalın ortalamasını genel ortalamaya eşitler.
+    Varsayım: sahnenin ortalama rengi gridir. Tek renge baskın tablolarda (ör. sıcak kahverengi)
+    bu varsayım tutmaz; o yüzden kazançlar WB_GAIN_RANGE ile sınırlandırılır."""
+    f = img.astype(np.float32)
+    means = f.reshape(-1, 3).mean(axis=0)
+    gains = (means.mean() / np.maximum(means, 1e-6)) ** WB_STRENGTH
+    gains = np.clip(gains, *WB_GAIN_RANGE)
+    return np.clip(f * gains, 0, 255).astype(np.uint8)
+
+
+def apply_clahe(img):
+    """Yerel kontrastı artırır. Sadece LAB'ın parlaklık (L) kanalına uygulanır,
+    böylece renk tonları (a, b) değişmez."""
+    lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB)
+    clahe = cv2.createCLAHE(clipLimit=CLAHE_CLIP, tileGridSize=CLAHE_TILES)
+    lab[..., 0] = clahe.apply(lab[..., 0])
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
 
 
 def detect_painting(img):
@@ -77,14 +154,16 @@ def detect_painting(img):
     lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=60,
                             minLineLength=int(0.20 * min(sh, sw)),
                             maxLineGap=int(0.03 * max(sh, sw)))
+    near = cv2.dilate(edges, np.ones((7, 7), np.uint8))   # kenar desteği için ±3 px tolerans
     if lines is not None:
-        # 3) Uzun çizgilerin uç noktalarının dışbükey zarfı ≈ tablonun dış sınırı.
-        pts = lines.reshape(-1, 2).astype(np.float32)
-        hull = cv2.convexHull(pts)
-        if cv2.contourArea(hull) >= min_area:
-            quad = order_corners(hull_to_quad(hull))
-            if min(edge_support(edges, quad)) >= MIN_EDGE_SUPPORT:
-                return quad / scale
+        # 3) Uzun çizgileri yatay/dikey diye ayır; her (üst, alt, sol, sağ) dörtlüsünün
+        #    kesişimlerinden bir dörtgen kur ve dört kenarı da gerçek kenarlar üzerinde
+        #    duranlar arasından en iyisini seç. Böylece perde, klavye gibi ilgisiz
+        #    çizgiler dörtgene karışmaz.
+        tight = cv2.dilate(edges, np.ones((3, 3), np.uint8))   # ±1 px: çizgi kesintisizliği için
+        quad = quad_from_lines(lines, near, tight, min_area)
+        if quad is not None:
+            return quad / scale
 
     # 4) Yedek yöntem: morfolojik kapama + kontur zarfı.
     k = max(5, int(0.015 * max(sh, sw)) | 1)
@@ -94,18 +173,115 @@ def detect_painting(img):
         hull = max((cv2.convexHull(c) for c in contours), key=cv2.contourArea)
         if cv2.contourArea(hull) >= min_area:
             quad = order_corners(hull_to_quad(hull))
-            if min(edge_support(edges, quad)) >= MIN_EDGE_SUPPORT:
+            if plausible_quad(quad) and min(edge_support(near, quad)) >= MIN_EDGE_SUPPORT:
                 return quad / scale
 
     # 5) Güvenilir bir dörtgen yok: tablo bulunamadı say.
     return None
 
 
-def edge_support(edges, quad, samples=100, tol=3):
-    """Dörtgenin her kenarı boyunca, noktaların ne kadarının gerçek bir kenar pikseline
-    (tol piksel yakınında) denk geldiğini ölçer. Döner: 4 kenar için 0–1 arası oranlar."""
-    near = cv2.dilate(edges, np.ones((2 * tol + 1, 2 * tol + 1), np.uint8))
-    h, w = edges.shape
+def quad_from_lines(lines, near, tight, min_area, top_k=15):
+    """Hough çizgilerinden en iyi dörtgeni seçer (bkz. detect_painting adım 3)."""
+    segs = lines.reshape(-1, 4).astype(np.float32)
+    # Tablonun yoğun dokusundaki dağınık kenar noktaları Hough'a "sahte" uzun çizgiler
+    # olarak görünür. Gerçek bir kenar boyunca kenar pikselleri kesintisizdir; o yüzden
+    # üzerinde en az %85 kenar pikseli olmayan çizgileri atarız.
+    segs = segs[np.array([continuity(tight, s) for s in segs]) >= MIN_LINE_CONTINUITY]
+    if len(segs) < 4:
+        return None
+    dx, dy = segs[:, 2] - segs[:, 0], segs[:, 3] - segs[:, 1]
+    angle = np.degrees(np.arctan2(dy, dx)) % 180
+    length = np.hypot(dx, dy)
+    is_h = (angle < 35) | (angle > 145)          # yataya yakın (perspektif için ±35°)
+    is_v = (angle > 55) & (angle < 125)          # dikeye yakın
+    horiz = segs[is_h][np.argsort(-length[is_h])][:top_k]   # en uzun top_k çizgi
+    vert = segs[is_v][np.argsort(-length[is_v])][:top_k]
+    if len(horiz) < 2 or len(vert) < 2:
+        return None
+
+    h, w = near.shape
+    mid_y = (horiz[:, 1] + horiz[:, 3]) / 2
+    mid_x = (vert[:, 0] + vert[:, 2]) / 2
+    best, best_score = None, -1.0
+    for i in range(len(horiz)):
+        for j in range(i + 1, len(horiz)):
+            if abs(mid_y[i] - mid_y[j]) < 0.2 * h:          # üst ve alt kenar birbirine çok yakın
+                continue
+            top, bot = (horiz[i], horiz[j]) if mid_y[i] < mid_y[j] else (horiz[j], horiz[i])
+            for k in range(len(vert)):
+                for m in range(k + 1, len(vert)):
+                    if abs(mid_x[k] - mid_x[m]) < 0.2 * w:  # sol ve sağ kenar birbirine çok yakın
+                        continue
+                    left, right = (vert[k], vert[m]) if mid_x[k] < mid_x[m] else (vert[m], vert[k])
+                    corners = [intersect(top, left), intersect(top, right),
+                               intersect(bot, right), intersect(bot, left)]
+                    if any(c is None for c in corners):
+                        continue
+                    quad = np.array(corners, np.float32)
+                    # Köşeler fotoğrafın içinde (en fazla %2 dışında) olmalı.
+                    if (quad[:, 0].min() < -0.02 * w or quad[:, 0].max() > 1.02 * w or
+                            quad[:, 1].min() < -0.02 * h or quad[:, 1].max() > 1.02 * h):
+                        continue
+                    area = cv2.contourArea(quad)
+                    if area < min_area or not cv2.isContourConvex(quad.reshape(-1, 1, 2)):
+                        continue
+                    if not plausible_quad(quad):
+                        continue
+                    support = min(edge_support(near, quad))
+                    if support < MIN_EDGE_SUPPORT:
+                        continue
+                    # Önce kenar desteği, eşitliğe yakın durumda daha büyük alan kazanır.
+                    score = support + 0.25 * area / (w * h)
+                    if score > best_score:
+                        best, best_score = quad, score
+    return best
+
+
+def plausible_quad(quad):
+    """Bir tablonun fotoğraftaki görüntüsü olabilecek bir dörtgen mi?
+    - en-boy oranı 1:3 ile 3:1 arasında (ince şeritler tablo değil)
+    - karşılıklı kenarlar birbirinin en az yarısı kadar (aşırı perspektif yok)
+    - köşe açıları 55°–125° arasında (dikdörtgenin makul perspektif hali)"""
+    sides = [np.linalg.norm(quad[(i + 1) % 4] - quad[i]) for i in range(4)]
+    top, right, bottom, left = sides
+    width, height = (top + bottom) / 2, (left + right) / 2
+    if height == 0 or not (1 / 3 <= width / height <= 3):
+        return False
+    if min(top, bottom) < 0.5 * max(top, bottom) or min(left, right) < 0.5 * max(left, right):
+        return False
+    for i in range(4):
+        a, b = quad[i - 1] - quad[i], quad[(i + 1) % 4] - quad[i]
+        cos = np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-9)
+        if not (55 <= np.degrees(np.arccos(np.clip(cos, -1, 1))) <= 125):
+            return False
+    return True
+
+
+def continuity(near, seg, samples=100):
+    """Bir doğru parçası boyunca noktaların ne kadarının kenar pikseline denk geldiği (0–1)."""
+    h, w = near.shape
+    t = np.linspace(0, 1, samples)[:, None]
+    pts = np.round(seg[:2] + t * (seg[2:] - seg[:2])).astype(int)
+    xs, ys = np.clip(pts[:, 0], 0, w - 1), np.clip(pts[:, 1], 0, h - 1)
+    return float((near[ys, xs] > 0).mean())
+
+
+def intersect(s1, s2):
+    """İki doğru parçasının (sonsuz doğru olarak) kesişim noktası; paralellerse None."""
+    x1, y1, x2, y2 = s1
+    x3, y3, x4, y4 = s2
+    d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+    if abs(d) < 1e-6:
+        return None
+    a, b = x1 * y2 - y1 * x2, x3 * y4 - y3 * x4
+    return ((a * (x3 - x4) - (x1 - x2) * b) / d, (a * (y3 - y4) - (y1 - y2) * b) / d)
+
+
+def edge_support(near, quad, samples=100):
+    """Dörtgenin her kenarı boyunca noktaların ne kadarının bir kenar pikselinin yakınına
+    denk geldiğini ölçer. near: genişletilmiş (dilate) kenar haritası.
+    Döner: 4 kenar için 0–1 arası oranlar."""
+    h, w = near.shape
     support = []
     for i in range(4):
         p, q = quad[i], quad[(i + 1) % 4]
