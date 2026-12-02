@@ -109,7 +109,11 @@ From the repository root with the Python 3.11 virtual environment activated:
 python -m unittest discover -s backend/tests -v
 ```
 
+### Local Dataset Files
+
+To test real artwork metadata retrieval, place the team's dataset files (`metadata.csv` and `splits.csv`) in the local `data/` directory. The `data/` directory is excluded in `.gitignore` and must not be committed to Git.
+
 ## Current Status & Limitations
 
-- **Implemented:** The end-to-end mobile-to-backend prototype, modular analysis pipeline, sample CSV metadata lookup, extended artwork results UI (including no-match and missing-field handling), and automated backend unit tests are functional.
-- **Current Limitations:** Real image preprocessing, trained style/artist classification models, real artwork matching, and full dataset metadata have not been integrated yet. The `/api/analyze` endpoint currently uses temporary mock model functions (`"mock": true`) and a 5-row sample metadata fixture whose IDs do not correspond to actual WikiArt dataset indices.
+- **Implemented:** The end-to-end mobile-to-backend prototype, modular analysis pipeline, sample and real dataset CSV metadata lookup (with field/date normalization and missing-value handling), extended artwork results UI (including no-match and missing-field handling), and automated backend unit tests (16 tests passing) are functional.
+- **Current Limitations:** Real artwork metadata is supported, but image preprocessing, trained style/artist classification models, real artwork matching, and similarity scores are still simulated (`"mock": true`). By default, the mock pipeline uses `backend/fixtures/sample_metadata.csv` so sample IDs are not mixed with real dataset indices.

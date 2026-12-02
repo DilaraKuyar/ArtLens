@@ -44,6 +44,7 @@ Added the temporary `ARTLENS_MOCK_MATCH_MODE` environment variable in `backend/s
 - `found` *(default)*: Returns sample artwork ID `0` (*The Starry Night*) with similarity `0.95`.
 - `not_found`: Returns `(None, None)` to test the no-match scenario.
 - `missing_year`: Returns sample artwork ID `4` (*The Great Wave off Kanagawa*, `year: None`) with similarity `0.88`.
+- `real_metadata_test`: Returns real dataset index `0` (*Cornelia Street* by John French Sloan) with similarity `0.95`, reading from `data/metadata.csv` via `source="real"` while keeping `mock: true`.
 
 PowerShell commands to test each mode and restore the default behavior:
 
@@ -60,34 +61,58 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir backen
 $env:ARTLENS_MOCK_MATCH_MODE = "missing_year"
 uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir backend
 
+# Test "real_metadata_test" mode (requires local data/metadata.csv)
+$env:ARTLENS_MOCK_MATCH_MODE = "real_metadata_test"
+uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir backend
+
 # Restore default behavior
 Remove-Item Env:ARTLENS_MOCK_MATCH_MODE -ErrorAction SilentlyContinue
 ```
 
-### 8. Automated Backend Unit Tests (`backend/tests/`)
-- Created `backend/tests/test_metadata.py` (6 tests) covering record loading, valid/unknown IDs, missing year, missing file, and invalid CSV structure.
-- Created `backend/tests/test_analysis.py` (6 tests) covering successful match, no-match preserving predictions, unknown ID, missing metadata fields, response structure & `mock: true` flag, and pipeline execution order.
-- *Purpose:* Provides fast, repeatable regression checks for the backend metadata and analysis pipeline.
+### 8. Real Dataset Metadata Integration (`data/metadata.csv` & `data/splits.csv`)
+Integrated support for the actual dataset metadata files provided by teammate Cihan:
+- Extended `backend/src/metadata.py` to support both the sample schema (`id, title, artist, style, genre, year`) and the real dataset schema (`idx, title, artist, style, genre, date`), normalizing `idx` → `id` and `date` → `year`.
+- Normalized integer-like float dates (e.g., `1997.0` → `"1997"`) while preserving meaningful non-numeric dates (e.g., `"c.1927"`) and mapping empty or sentinel values (`"None"`, `"nan"`, `"null"`) to `None`.
+- Kept `source="sample"` as the default for mock matching and `source="real"` for explicit real dataset lookups so sample IDs and real dataset indices are never mixed.
+- Confirmed `data/` remains excluded from Git via `.gitignore`; actual dataset files (`data/metadata.csv`, `data/splits.csv`) must be placed locally in `data/` and not committed.
+
+#### Dataset Inspection Results
+- **Total artwork records (`data/metadata.csv`):** 103,250
+- **Unique artwork indices:** 103,250
+- **Duplicate indices:** 0
+- **Invalid indices:** 0
+- **Missing values by column:**
+  - `date`: 26,363
+  - `genre`: 1,254
+  - `style`: 986
+  - `title`: 122
+  - `artist`: 0
+- **Split records (`data/splits.csv`):** 28,532 (all split indices exist in `metadata.csv`).
+
+### 9. Automated Backend Unit Tests (`backend/tests/`)
+- Created `backend/tests/test_metadata.py` (8 tests) covering sample record loading, valid/unknown IDs, missing year, missing file, invalid CSV structure, real metadata schema normalization (via temporary CSV fixtures), and invalid source handling.
+- Created `backend/tests/test_analysis.py` (8 tests) covering successful match, no-match preserving predictions, unknown ID, missing metadata fields, response structure & `mock: true` flag, pipeline execution order, `real_metadata_test` mode, and missing real metadata file error handling.
+- *Purpose:* Provides fast, repeatable regression checks that do not depend on the presence of the full dataset.
 
 ## Testing Results
 
-- **Metadata unit tests (`test_metadata.py`):** 6/6 passed.
-- **Analysis pipeline unit tests (`test_analysis.py`):** 6/6 passed.
-- **Total automated backend tests:** 12 passed, 0 failed (`python -m unittest discover -s backend/tests -v`).
+- **Metadata unit tests (`test_metadata.py`):** 8/8 passed.
+- **Analysis pipeline unit tests (`test_analysis.py`):** 8/8 passed.
+- **Total automated backend tests:** 16 passed, 0 failed (`python -m unittest discover -s backend/tests -v`).
 - **Mobile TypeScript type check:** 0 errors (`tsc --noEmit -p mobile/tsconfig.json`).
 - **Physical iPhone manual testing:**
-  - All three mock matching modes (`found`, `not_found`, `missing_year`) passed.
+  - All existing mock matching modes (`found`, `not_found`, `missing_year`) passed.
+  - Real metadata integration mode (`real_metadata_test`) passed end-to-end, displaying *Cornelia Street* by John French Sloan from `data/metadata.csv`.
   - End-to-end camera, gallery, upload, and results navigation flows passed.
   - Backend failure and recovery scenarios passed.
 
 ## Day 2 Outcome
 
-The backend modularization, metadata lookup, mock model pipeline, extended mobile results UI, and automated backend test suite are all functional and verified. Actual image processing and machine learning models have not been integrated yet; the API currently runs with mock model functions and temporary sample metadata.
+The backend modularization, sample and real dataset metadata support, mock model pipeline, extended mobile results UI, and automated backend test suite are all functional and verified. Real artwork metadata is now supported, while image preprocessing, model predictions, artwork matching, and similarity scores are still simulated (`mock: true`).
 
 ## Next Steps
 
 - Integrate real image preprocessing.
 - Integrate trained art style and artist prediction models.
-- Integrate the real artwork matching module.
-- Replace the temporary sample metadata CSV with the actual dataset metadata.
+- Integrate the real artwork matching module using real dataset indices.
 - Perform end-to-end integration tests with real model inference.

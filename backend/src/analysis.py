@@ -2,6 +2,7 @@ try:
     from backend.src.metadata import get_artwork_metadata
     from backend.src.mock_models import (
         find_match,
+        get_mock_match_mode,
         predict_artist,
         predict_style,
         preprocess,
@@ -10,6 +11,7 @@ except ModuleNotFoundError:
     from src.metadata import get_artwork_metadata
     from src.mock_models import (
         find_match,
+        get_mock_match_mode,
         predict_artist,
         predict_style,
         preprocess,
@@ -22,7 +24,14 @@ def analyze_artwork(image_bytes: bytes, filename: str | None) -> dict:
     artists = predict_artist(processed_image)
     match_id, similarity = find_match(processed_image)
 
-    metadata = get_artwork_metadata(match_id) if match_id is not None else None
+    metadata_source = (
+        "real" if get_mock_match_mode() == "real_metadata_test" else "sample"
+    )
+    metadata = (
+        get_artwork_metadata(match_id, source=metadata_source)
+        if match_id is not None
+        else None
+    )
 
     if metadata is not None:
         match = {

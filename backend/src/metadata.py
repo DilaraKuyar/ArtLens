@@ -1,34 +1,73 @@
 import csv
+import re
 from pathlib import Path
 
-DEFAULT_METADATA_PATH = (
+SAMPLE_METADATA_PATH = (
     Path(__file__).resolve().parent.parent / "fixtures" / "sample_metadata.csv"
 )
-REQUIRED_COLUMNS = {"id", "title", "artist", "style", "genre", "year"}
+REAL_METADATA_PATH = (
+    Path(__file__).resolve().parent.parent.parent / "data" / "metadata.csv"
+)
+DEFAULT_METADATA_PATH = SAMPLE_METADATA_PATH
+
+SAMPLE_COLUMNS = {"id", "title", "artist", "style", "genre", "year"}
+REAL_COLUMNS = {"idx", "title", "artist", "style", "genre", "date"}
+MISSING_SENTINELS = {"none", "nan", "null"}
+
+
+def _resolve_metadata_path(csv_path: Path | None, source: str) -> Path:
+    if csv_path is not None:
+        return csv_path
+    if source == "sample":
+        return SAMPLE_METADATA_PATH
+    if source == "real":
+        return REAL_METADATA_PATH
+    raise ValueError(f"Unknown metadata source '{source}'. Expected 'sample' or 'real'.")
 
 
 def _clean_optional(value: str | None) -> str | None:
     if value is None:
         return None
     stripped = value.strip()
-    return stripped if stripped else None
+    if not stripped or stripped.lower() in MISSING_SENTINELS:
+        return None
+    return stripped
 
 
-def load_metadata(csv_path: Path = DEFAULT_METADATA_PATH) -> dict[int, dict]:
-    if not csv_path.exists():
-        raise FileNotFoundError(f"Metadata CSV file not found: {csv_path}")
+def _normalize_year(value: str | None) -> str | None:
+    cleaned = _clean_optional(value)
+    if cleaned is None:
+        return None
+    if re.fullmatch(r"\d+\.0+", cleaned):
+        return cleaned.split(".", 1)[0]
+    return cleaned
+
+
+def load_metadata(
+    csv_path: Path | None = None, source: str = "sample"
+) -> dict[int, dict]:
+    target_path = _resolve_metadata_path(csv_path, source)
+    if not target_path.exists():
+        raise FileNotFoundError(f"Metadata CSV file not found: {target_path}")
 
     records: dict[int, dict] = {}
     try:
-        with csv_path.open("r", encoding="utf-8", newline="") as file:
+        with target_path.open("r", encoding="utf-8", newline="") as file:
             reader = csv.DictReader(file)
-            if not reader.fieldnames or not REQUIRED_COLUMNS.issubset(set(reader.fieldnames)):
+            fieldnames = set(reader.fieldnames or [])
+
+            if SAMPLE_COLUMNS.issubset(fieldnames):
+                id_col, year_col = "id", "year"
+            elif REAL_COLUMNS.issubset(fieldnames):
+                id_col, year_col = "idx", "date"
+            else:
                 raise ValueError(
-                    f"Metadata CSV is missing required columns. Expected: {sorted(REQUIRED_COLUMNS)}"
+                    "Metadata CSV is missing required columns. "
+                    f"Expected {sorted(SAMPLE_COLUMNS)} or {sorted(REAL_COLUMNS)}"
                 )
 
             for line_number, row in enumerate(reader, start=2):
-                raw_id = _clean_optional(row.get("id"))
+                raw_id = _clean_optional(row.get(id_col))
                 if raw_id is None:
                     raise ValueError(f"Missing artwork id on line {line_number}")
 
@@ -45,16 +84,16 @@ def load_metadata(csv_path: Path = DEFAULT_METADATA_PATH) -> dict[int, dict]:
                     "artist": _clean_optional(row.get("artist")),
                     "style": _clean_optional(row.get("style")),
                     "genre": _clean_optional(row.get("genre")),
-                    "year": _clean_optional(row.get("year")),
+                    "year": _normalize_year(row.get(year_col)),
                 }
     except csv.Error as exc:
-        raise ValueError(f"Invalid CSV format in {csv_path}: {exc}") from exc
+        raise ValueError(f"Invalid CSV format in {target_path}: {exc}") from exc
 
     return records
 
 
 def get_artwork_metadata(
-    artwork_id: int, csv_path: Path = DEFAULT_METADATA_PATH
+    artwork_id: int, csv_path: Path | None = None, source: str = "sample"
 ) -> dict | None:
-    records = load_metadata(csv_path)
+    records = load_metadata(csv_path=csv_path, source=source)
     return records.get(artwork_id)

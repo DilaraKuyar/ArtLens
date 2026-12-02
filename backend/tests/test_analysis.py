@@ -1,8 +1,10 @@
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-from backend.src import analysis
+from backend.src import analysis, metadata
 
 
 class TestAnalysisPipeline(unittest.TestCase):
@@ -101,6 +103,40 @@ class TestAnalysisPipeline(unittest.TestCase):
             call_order,
             ["preprocess", "predict_style", "predict_artist", "find_match"],
         )
+
+    def test_real_metadata_test_mode_uses_real_source(self):
+        real_fixture = (
+            "idx,title,artist,date,genre,style\n"
+            "0,Cornelia Street,John French Sloan,1920,cityscape,New Realism\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            real_csv = Path(tmpdir) / "metadata.csv"
+            real_csv.write_text(real_fixture, encoding="utf-8")
+
+            with (
+                patch.dict(os.environ, {"ARTLENS_MOCK_MATCH_MODE": "real_metadata_test"}),
+                patch.object(metadata, "REAL_METADATA_PATH", real_csv),
+            ):
+                result = analysis.analyze_artwork(b"fake-image", "artwork.jpg")
+
+        self.assertTrue(result["mock"])
+        self.assertTrue(result["match"]["found"])
+        self.assertEqual(result["match"]["id"], 0)
+        self.assertEqual(result["match"]["title"], "Cornelia Street")
+        self.assertEqual(result["match"]["artist"], "John French Sloan")
+        self.assertEqual(result["match"]["year"], "1920")
+        self.assertEqual(result["match"]["genre"], "cityscape")
+        self.assertEqual(result["match"]["style"], "New Realism")
+        self.assertEqual(result["match"]["similarity"], 0.95)
+
+    def test_real_metadata_test_mode_missing_file_raises_clear_error(self):
+        missing_path = Path(tempfile.gettempdir()) / "nonexistent_real_metadata.csv"
+        with (
+            patch.dict(os.environ, {"ARTLENS_MOCK_MATCH_MODE": "real_metadata_test"}),
+            patch.object(metadata, "REAL_METADATA_PATH", missing_path),
+        ):
+            with self.assertRaises(FileNotFoundError):
+                analysis.analyze_artwork(b"fake-image", "artwork.jpg")
 
 
 if __name__ == "__main__":
