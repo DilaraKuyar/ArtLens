@@ -8,3 +8,27 @@ models/
 *.png
 *.heic
 try_*.py
+# Python
+*.pyc
+venv/
+
+# React Native and Expo
+node_modules/
+.expo/
+dist/
+
+# Environment variables
+.env
+.env.local
+!.env.example
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Windows
+Thumbs.db
+
+# Mobile application image assets
+!/mobile/assets/**/*.png
+!/mobile/assets/**/*.jpg
+!/mobile/assets/**/*.jpeg
