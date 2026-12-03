@@ -37,7 +37,6 @@ class TestAnalysisPipeline(unittest.TestCase):
         self.assertIsNone(result["match"]["year"])
         self.assertIsNone(result["match"]["similarity"])
         self.assertGreater(len(result["styles"]), 0)
-        self.assertGreater(len(result["artists"]), 0)
 
     def test_unknown_artwork_id_returns_not_found(self):
         with patch.object(analysis, "find_match", return_value=(999, 0.5)):
@@ -46,7 +45,6 @@ class TestAnalysisPipeline(unittest.TestCase):
         self.assertFalse(result["match"]["found"])
         self.assertIsNone(result["match"]["title"])
         self.assertGreater(len(result["styles"]), 0)
-        self.assertGreater(len(result["artists"]), 0)
 
     def test_missing_metadata_fields_handled_gracefully(self):
         with patch.dict(os.environ, {"ARTLENS_MOCK_MATCH_MODE": "missing_year"}):
@@ -64,7 +62,7 @@ class TestAnalysisPipeline(unittest.TestCase):
 
         self.assertEqual(
             set(result.keys()),
-            {"filename", "mock", "styles", "artists", "match"},
+            {"filename", "mock", "styles", "match"},
         )
         self.assertEqual(
             set(result["match"].keys()),
@@ -83,10 +81,6 @@ class TestAnalysisPipeline(unittest.TestCase):
             call_order.append("predict_style")
             return [{"name": "Post-Impressionism", "confidence": 0.92}]
 
-        def fake_predict_artist(img):
-            call_order.append("predict_artist")
-            return [{"name": "Vincent van Gogh", "confidence": 0.86}]
-
         def fake_find_match(img):
             call_order.append("find_match")
             return (0, 0.95)
@@ -94,14 +88,13 @@ class TestAnalysisPipeline(unittest.TestCase):
         with (
             patch.object(analysis, "preprocess", side_effect=fake_preprocess),
             patch.object(analysis, "predict_style", side_effect=fake_predict_style),
-            patch.object(analysis, "predict_artist", side_effect=fake_predict_artist),
             patch.object(analysis, "find_match", side_effect=fake_find_match),
         ):
             analysis.analyze_artwork(b"fake-image", "artwork.jpg")
 
         self.assertEqual(
             call_order,
-            ["preprocess", "predict_style", "predict_artist", "find_match"],
+            ["preprocess", "predict_style", "find_match"],
         )
 
     def test_real_metadata_test_mode_uses_real_source(self):

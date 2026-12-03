@@ -1,12 +1,11 @@
 # ArtLens
 
-ArtLens is a university Image Processing group project for recognizing artworks from photographs. Users can capture an artwork with their phone camera or upload an image from their gallery to identify its art style, likely artist, and closest known artwork match.
+ArtLens is a university Image Processing group project for recognizing artworks from photographs. Users can capture an artwork with their phone camera or upload an image from their gallery to identify its art style and closest known artwork match (including artist, genre, and year metadata).
 
 ## Project Objectives
 
 - **Art Style Classification:** Predict the art movement or style of a given artwork along with confidence scores.
-- **Artist Prediction:** Identify the most likely artist(s) associated with the artwork.
-- **Artwork Matching:** Match the input image against a reference database of artworks and report similarity scores.
+- **Artwork Matching & Metadata:** Match the input image against a reference database of artworks, report similarity scores, and display artwork metadata (title, artist, style, genre, and year).
 
 ## System Architecture
 
@@ -14,7 +13,7 @@ ArtLens is organized around a client-server architecture:
 
 1. **Mobile Application (`mobile/`):** Built with React Native, Expo, and TypeScript. Handles camera capture, gallery image selection, image preview, multipart upload to the backend, and displaying analysis results.
 2. **Python Backend (`backend/`):** Built with FastAPI. Exposes REST endpoints for health checks (`GET /health`) and artwork analysis (`POST /api/analyze`), backed by a modular analysis pipeline (`backend/src/analysis.py`), metadata lookup (`backend/src/metadata.py`), and temporary mock model functions (`backend/src/mock_models.py`).
-3. **Image Processing & Machine Learning Pipeline (Planned):** Will replace the mock functions with real image preprocessing, style classification, artist prediction, feature-based artwork matching, and dataset metadata lookup.
+3. **Image Processing & Machine Learning Pipeline (Planned):** Will replace the mock functions with real image preprocessing, style classification, feature-based artwork matching, and dataset metadata lookup.
 
 ## Technology Stack
 
@@ -24,7 +23,7 @@ ArtLens is organized around a client-server architecture:
 
 ### Planned
 - **Image Processing:** OpenCV, Pillow / NumPy preprocessing pipeline
-- **Machine Learning & Matching:** Deep learning models for style and artist classification, visual feature extraction and similarity search for artwork matching
+- **Machine Learning & Matching:** Deep learning model for art style classification, visual feature extraction and similarity search for artwork matching
 
 ## Project Structure
 
@@ -90,7 +89,7 @@ Verify the server is running by opening `http://<your-local-ip>:8000/health` in 
 
 ### Mobile Application Setup
 
-1. Update `API_BASE_URL` in `mobile/src/services/api.ts` to match your computer's local IP address on the same Wi-Fi network.
+1. Copy `mobile/.env.example` to `mobile/.env` and set `EXPO_PUBLIC_API_URL` to your computer's local IP address on the same Wi-Fi network (for example, `http://192.168.1.10:8000`).
 2. Install dependencies and start Expo:
 
 ```bash
@@ -113,7 +112,9 @@ python -m unittest discover -s backend/tests -v
 
 To test real artwork metadata retrieval, place the team's dataset files (`metadata.csv` and `splits.csv`) in the local `data/` directory. The `data/` directory is excluded in `.gitignore` and must not be committed to Git.
 
+Metadata CSV files are loaded lazily on first lookup and cached in memory per resolved file path (keeping sample and real dataset caches separate), so repeated artwork lookups use fast dictionary access without re-reading the CSV. Use `clear_metadata_cache()` in `backend/src/metadata.py` when clearing the cache for tests or metadata updates.
+
 ## Current Status & Limitations
 
 - **Implemented:** The end-to-end mobile-to-backend prototype, modular analysis pipeline, sample and real dataset CSV metadata lookup (with field/date normalization and missing-value handling), extended artwork results UI (including no-match and missing-field handling), and automated backend unit tests (16 tests passing) are functional.
-- **Current Limitations:** Real artwork metadata is supported, but image preprocessing, trained style/artist classification models, real artwork matching, and similarity scores are still simulated (`"mock": true`). By default, the mock pipeline uses `backend/fixtures/sample_metadata.csv` so sample IDs are not mixed with real dataset indices.
+- **Current Limitations:** Real artwork metadata is supported, but image preprocessing, trained art style classification, real artwork matching, and similarity scores are still simulated (`"mock": true`). By default, the mock pipeline uses `backend/fixtures/sample_metadata.csv` so sample IDs are not mixed with real dataset indices.

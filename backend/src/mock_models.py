@@ -40,16 +40,6 @@ def predict_style(img) -> list[dict]:
     ]
 
 
-def predict_artist(img) -> list[dict]:
-    """Temporary mock artist classifier."""
-    return [
-        {
-            "name": "Vincent van Gogh",
-            "confidence": 0.86,
-        }
-    ]
-
-
 def find_match(img) -> tuple[int | None, float | None]:
     """Temporary mock artwork matcher controlled by ARTLENS_MOCK_MATCH_MODE."""
     mode = get_mock_match_mode()

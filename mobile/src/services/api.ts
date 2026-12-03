@@ -1,7 +1,15 @@
 import { File } from 'expo-file-system';
 import { fetch } from 'expo/fetch';
 
-const API_BASE_URL = 'http://192.168.1.10:8000';
+function getApiBaseUrl(): string {
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (!apiUrl) {
+    throw new Error(
+      'Backend API URL is not configured. Set EXPO_PUBLIC_API_URL in mobile/.env.'
+    );
+  }
+  return apiUrl.replace(/\/+$/, '');
+}
 
 export interface PredictionItem {
   name: string;
@@ -23,18 +31,18 @@ export interface AnalyzeResponse {
   filename: string;
   mock: boolean;
   styles: PredictionItem[];
-  artists: PredictionItem[];
   match: ArtworkMatch;
 }
 
 export async function analyzeArtwork(imageUri: string): Promise<AnalyzeResponse> {
+  const apiBaseUrl = getApiBaseUrl();
   const file = new File(imageUri);
   const formData = new FormData();
   formData.append('file', file);
 
   let response: Awaited<ReturnType<typeof fetch>>;
   try {
-    response = await fetch(`${API_BASE_URL}/api/analyze`, {
+    response = await fetch(`${apiBaseUrl}/api/analyze`, {
       method: 'POST',
       body: formData,
     });

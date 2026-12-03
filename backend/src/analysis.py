@@ -3,7 +3,6 @@ try:
     from backend.src.mock_models import (
         find_match,
         get_mock_match_mode,
-        predict_artist,
         predict_style,
         preprocess,
     )
@@ -12,7 +11,6 @@ except ModuleNotFoundError:
     from src.mock_models import (
         find_match,
         get_mock_match_mode,
-        predict_artist,
         predict_style,
         preprocess,
     )
@@ -21,7 +19,6 @@ except ModuleNotFoundError:
 def analyze_artwork(image_bytes: bytes, filename: str | None) -> dict:
     processed_image = preprocess(image_bytes)
     styles = predict_style(processed_image)
-    artists = predict_artist(processed_image)
     match_id, similarity = find_match(processed_image)
 
     metadata_source = (
@@ -60,6 +57,5 @@ def analyze_artwork(image_bytes: bytes, filename: str | None) -> dict:
         "filename": filename,
         "mock": True,
         "styles": styles,
-        "artists": artists,
         "match": match,
     }

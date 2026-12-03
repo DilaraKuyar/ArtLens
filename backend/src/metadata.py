@@ -14,6 +14,13 @@ SAMPLE_COLUMNS = {"id", "title", "artist", "style", "genre", "year"}
 REAL_COLUMNS = {"idx", "title", "artist", "style", "genre", "date"}
 MISSING_SENTINELS = {"none", "nan", "null"}
 
+_METADATA_CACHE: dict[Path, dict[int, dict]] = {}
+
+
+def clear_metadata_cache() -> None:
+    """Clear all cached metadata dictionaries."""
+    _METADATA_CACHE.clear()
+
 
 def _resolve_metadata_path(csv_path: Path | None, source: str) -> Path:
     if csv_path is not None:
@@ -46,7 +53,10 @@ def _normalize_year(value: str | None) -> str | None:
 def load_metadata(
     csv_path: Path | None = None, source: str = "sample"
 ) -> dict[int, dict]:
-    target_path = _resolve_metadata_path(csv_path, source)
+    target_path = _resolve_metadata_path(csv_path, source).resolve()
+    if target_path in _METADATA_CACHE:
+        return _METADATA_CACHE[target_path]
+
     if not target_path.exists():
         raise FileNotFoundError(f"Metadata CSV file not found: {target_path}")
 
@@ -89,6 +99,7 @@ def load_metadata(
     except csv.Error as exc:
         raise ValueError(f"Invalid CSV format in {target_path}: {exc}") from exc
 
+    _METADATA_CACHE[target_path] = records
     return records
 
 

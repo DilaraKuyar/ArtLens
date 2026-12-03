@@ -1,11 +1,22 @@
+import csv
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from backend.src.metadata import get_artwork_metadata, load_metadata
+from backend.src.metadata import (
+    clear_metadata_cache,
+    get_artwork_metadata,
+    load_metadata,
+)
 
 
 class TestMetadata(unittest.TestCase):
+    def setUp(self):
+        clear_metadata_cache()
+
+    def tearDown(self):
+        clear_metadata_cache()
     def test_load_all_five_sample_records(self):
         records = load_metadata()
         self.assertEqual(len(records), 5)
@@ -88,6 +99,42 @@ class TestMetadata(unittest.TestCase):
     def test_unknown_metadata_source_raises_value_error(self):
         with self.assertRaises(ValueError):
             load_metadata(source="invalid")
+
+    def test_repeated_lookups_use_cache_without_rereading_csv(self):
+        with patch.object(csv, "DictReader", wraps=csv.DictReader) as mock_reader:
+            first = get_artwork_metadata(0)
+            second = get_artwork_metadata(1)
+            third = get_artwork_metadata(999)
+
+        self.assertEqual(mock_reader.call_count, 1)
+        self.assertEqual(first["title"], "The Starry Night")
+        self.assertEqual(second["title"], "Mona Lisa")
+        self.assertIsNone(third)
+
+    def test_clear_metadata_cache_reloads_csv(self):
+        with patch.object(csv, "DictReader", wraps=csv.DictReader) as mock_reader:
+            get_artwork_metadata(0)
+            get_artwork_metadata(1)
+            self.assertEqual(mock_reader.call_count, 1)
+
+            clear_metadata_cache()
+            get_artwork_metadata(0)
+            self.assertEqual(mock_reader.call_count, 2)
+
+    def test_caches_are_separate_per_csv_path(self):
+        real_sample = (
+            "idx,title,artist,date,genre,style\n"
+            "0,Cornelia Street,John French Sloan,1920,cityscape,New Realism\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            real_csv = Path(tmpdir) / "metadata.csv"
+            real_csv.write_text(real_sample, encoding="utf-8")
+
+            sample_item = get_artwork_metadata(0, source="sample")
+            real_item = get_artwork_metadata(0, csv_path=real_csv)
+
+        self.assertEqual(sample_item["title"], "The Starry Night")
+        self.assertEqual(real_item["title"], "Cornelia Street")
 
 
 if __name__ == "__main__":

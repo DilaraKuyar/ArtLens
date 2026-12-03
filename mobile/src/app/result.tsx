@@ -103,17 +103,6 @@ export default function ResultScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Artist</Text>
-          {parsedResult.artists && parsedResult.artists.length > 0 ? (
-            parsedResult.artists.map((artistItem, index) => (
-              <PredictionRow key={`${artistItem.name}-${index}`} item={artistItem} />
-            ))
-          ) : (
-            <Text style={styles.emptyText}>No artist predictions available.</Text>
-          )}
-        </View>
-
-        <View style={styles.card}>
           <Text style={styles.cardTitle}>Artwork Match</Text>
           {parsedResult.match?.found ? (
             <View style={styles.matchContent}>
