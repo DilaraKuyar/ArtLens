@@ -78,11 +78,6 @@ export default function ResultScreen() {
           <Pressable style={styles.backButton} onPress={handleBack}>
             <Text style={styles.backButtonText}>Back</Text>
           </Pressable>
-          {parsedResult.mock && (
-            <View style={styles.mockBadge}>
-              <Text style={styles.mockBadgeText}>Mock Analysis</Text>
-            </View>
-          )}
         </View>
 
         <Text style={styles.title}>Analysis Results</Text>
@@ -204,17 +199,6 @@ const styles = StyleSheet.create({
   backButtonText: {
     color: '#222222',
     fontSize: 14,
-    fontWeight: '600',
-  },
-  mockBadge: {
-    backgroundColor: '#E6DFD1',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-  },
-  mockBadgeText: {
-    color: '#5C5346',
-    fontSize: 12,
     fontWeight: '600',
   },
   title: {

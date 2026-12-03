@@ -1,95 +1,134 @@
 # ArtLens
 
-ArtLens is a university Image Processing group project for recognizing artworks from photographs. Users can capture an artwork with their phone camera or upload an image from their gallery to identify its art style and closest known artwork match (including artist, genre, and year metadata).
+ArtLens is a university Image Processing group project for recognizing artworks from photographs. Users can upload or capture an artwork image to run digital image processing (DIP) preprocessing, view top-3 art style predictions, and look up the closest matching artwork's metadata (title, artist, style, genre, and date).
 
-## Project Objectives
+## Architecture
 
-- **Art Style Classification:** Predict the art movement or style of a given artwork along with confidence scores.
-- **Artwork Matching & Metadata:** Match the input image against a reference database of artworks, report similarity scores, and display artwork metadata (title, artist, style, genre, and year).
+ArtLens uses a single shared Python analysis pipeline (`src/pipeline.py`) that powers both the main Gradio web interface and the optional FastAPI + Expo mobile application:
 
-## System Architecture
-
-ArtLens is organized around a client-server architecture:
-
-1. **Mobile Application (`mobile/`):** Built with React Native, Expo, and TypeScript. Handles camera capture, gallery image selection, image preview, multipart upload to the backend, and displaying analysis results.
-2. **Python Backend (`backend/`):** Built with FastAPI. Exposes REST endpoints for health checks (`GET /health`) and artwork analysis (`POST /api/analyze`), backed by a modular analysis pipeline (`backend/src/analysis.py`), metadata lookup (`backend/src/metadata.py`), and temporary mock model functions (`backend/src/mock_models.py`).
-3. **Image Processing & Machine Learning Pipeline (Planned):** Will replace the mock functions with real image preprocessing, style classification, feature-based artwork matching, and dataset metadata lookup.
-
-## Technology Stack
-
-### Currently Implemented
-- **Mobile:** React Native, Expo SDK 58, Expo Router, TypeScript, `expo-camera`, `expo-image-picker`, `expo-file-system`, `expo/fetch`
-- **Backend:** Python 3.11, FastAPI, Uvicorn, `python-multipart`
-
-### Planned
-- **Image Processing:** OpenCV, Pillow / NumPy preprocessing pipeline
-- **Machine Learning & Matching:** Deep learning model for art style classification, visual feature extraction and similarity search for artwork matching
+- **Main Application (`app.py`):** Gradio Blocks interface for desktop and phone browsers, with upload/webcam input, a DIP preprocessing toggle, processed image preview, top-3 style predictions, and an artwork metadata card (`src/card.py`).
+- **Shared Analysis Pipeline (`src/pipeline.py`):**
+  - Decodes uploaded image bytes with Pillow and applies `ImageOps.exif_transpose` for correct phone photo EXIF orientation.
+  - Downscales images so their longest side is at most `1600` pixels (`cv2.INTER_AREA`, preserving aspect ratio, never upscaling).
+  - Optionally runs DIP preprocessing (`src/preprocess.py`: painting detection, perspective correction, border trimming, glare removal, white balance, and CLAHE).
+  - Runs art style classification (`src/style_model.py`) and artwork matching (`src/matcher.py`).
+  - Accepts a match only when the returned index is not `None` and similarity is at least `MATCH_THRESHOLD = 0.75` *(temporary threshold to be tuned once the real matcher is ready)*.
+- **Metadata Lookup (`src/metadata.py`):** Reads `data/metadata.csv` lazily on first lookup and caches records in memory per resolved file path for fast dictionary lookups. Normalizes `idx` → `id`, `date` → `year` (e.g., `1997.0` → `"1997"`), and missing values to `None`.
+- **Optional Mobile Application (`backend/main.py` + `mobile/`):** A thin FastAPI wrapper around `src/pipeline.py` paired with an Expo React Native mobile app.
 
 ## Project Structure
 
 ```text
 ArtLens/
+├── app.py                      # Main Gradio web application
+├── requirements.txt            # Shared Python dependencies
+├── src/
+│   ├── __init__.py
+│   ├── preprocess.py           # DIP preprocessing pipeline
+│   ├── style_model.py          # Art style classifier (currently a stub)
+│   ├── matcher.py              # Feature extraction & artwork matcher (find_match is a stub)
+│   ├── metadata.py             # Cached CSV metadata loader and lookup
+│   ├── pipeline.py             # Shared image decoding & analysis pipeline
+│   └── card.py                 # HTML artwork card renderer for Gradio
 ├── backend/
-│   ├── fixtures/
-│   │   └── sample_metadata.csv # Temporary sample artwork metadata for testing
-│   ├── src/
-│   │   ├── __init__.py
-│   │   ├── analysis.py         # Analysis pipeline combining predictions & metadata
-│   │   ├── metadata.py         # CSV metadata loading and artwork lookup
-│   │   └── mock_models.py      # Temporary mock model functions
-│   ├── tests/
-│   │   ├── __init__.py
-│   │   ├── test_analysis.py    # Analysis pipeline unit tests
-│   │   └── test_metadata.py    # Metadata module unit tests
-│   ├── main.py                 # FastAPI application and endpoints
-│   └── requirements.txt        # Python dependencies
-├── data/                       # Datasets and sample artwork files
-├── docs/                       # Project documentation and development logs
-├── mobile/
+│   ├── __init__.py
+│   └── main.py                 # Optional FastAPI wrapper around src/pipeline.py
+├── mobile/                     # Optional Expo React Native mobile app
+│   ├── .env.example            # Backend URL template
 │   ├── src/
 │   │   ├── app/
 │   │   │   ├── _layout.tsx     # Stack navigation layout
 │   │   │   ├── index.tsx       # Home screen (camera, gallery, preview, upload)
 │   │   │   └── result.tsx      # Analysis results screen
 │   │   └── services/
-│   │       └── api.ts          # Backend API client
-│   └── package.json            # Mobile dependencies and scripts
-├── models/                     # Trained model weights (planned)
-└── notebooks/                  # Experiments and model training notebooks
+│   │       └── api.ts          # FastAPI client
+│   └── package.json
+├── tests/
+│   ├── __init__.py
+│   ├── fixtures/
+│   │   └── sample_metadata.csv # Temporary fixture for automated unit tests
+│   ├── test_metadata.py        # Metadata & caching unit tests
+│   └── test_pipeline.py        # Pipeline, card, and FastAPI unit tests
+├── data/                       # Local dataset files (ignored by Git)
+├── models/                     # Local model weights (ignored by Git)
+├── notebooks/                  # Training and experimentation notebooks
+└── docs/                       # Historical development logs
 ```
 
-## Getting Started
+## Getting Started (Main Gradio Application)
 
-### Prerequisites
+### 1. Prerequisites
 - Python 3.11
-- Node.js and npm
-- Expo Go installed on a physical mobile device (or an iOS/Android emulator)
 
-### Backend Setup
+### 2. Create a Virtual Environment and Install Dependencies
 
-From the repository root, create and activate a Python 3.11 virtual environment, install dependencies, and start the FastAPI server:
+From the repository root:
 
-```bash
+```powershell
 # Windows (PowerShell)
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r backend/requirements.txt
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir backend
+pip install -r requirements.txt
 ```
 
 ```bash
 # macOS / Linux
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install -r backend/requirements.txt
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir backend
+pip install -r requirements.txt
 ```
 
-Verify the server is running by opening `http://<your-local-ip>:8000/health` in a browser.
+### 3. Add Dataset Metadata
 
-### Mobile Application Setup
+Download `metadata.csv` (and `splits.csv` if needed) from the team's shared Drive and place it in the local `data/` directory (`data/metadata.csv`). The `data/` directory is excluded in `.gitignore` and must not be committed to Git.
 
-1. Copy `mobile/.env.example` to `mobile/.env` and set `EXPO_PUBLIC_API_URL` to your computer's local IP address on the same Wi-Fi network (for example, `http://192.168.1.10:8000`).
+The Gradio app will still start if `data/metadata.csv` is missing and will show a warning while preserving style predictions.
+
+### 4. Run the Gradio Application
+
+```bash
+# Local execution (default)
+python app.py
+```
+
+Open the local URL printed in the terminal (typically `http://127.0.0.1:7860`).
+
+To test from a phone browser, launch with `--share`:
+
+```bash
+# Creates a public temporary Gradio link (disabled by default)
+python app.py --share
+```
+
+In the interface, use the **"Apply DIP preprocessing"** checkbox (enabled by default) to compare results with and without the DIP preprocessing pipeline.
+
+## Running Automated Tests
+
+From the repository root with `.venv` activated:
+
+```bash
+python -m unittest discover -s tests -t . -v
+```
+
+Tests use fixtures in `tests/fixtures/` and patched stubs, so they do not depend on local `data/metadata.csv` or trained model weights.
+
+## Optional Mobile Application (FastAPI + Expo)
+
+### 1. Start the FastAPI Backend
+
+From the repository root with `.venv` activated:
+
+```bash
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
+```
+
+Available endpoints:
+- `GET /health` — returns `{"status": "ok"}`.
+- `POST /api/analyze` — accepts a multipart image upload under field `file`, returns HTTP `200` with `styles` and `match` JSON, or HTTP `400` if the file is not a readable image.
+
+### 2. Configure and Run the Expo App
+
+1. Copy `mobile/.env.example` to `mobile/.env` and set `EXPO_PUBLIC_API_URL` to your computer's local IP address (e.g., `http://192.168.1.10:8000`).
 2. Install dependencies and start Expo:
 
 ```bash
@@ -100,21 +139,7 @@ npx expo start
 
 3. Scan the QR code with Expo Go on your phone.
 
-### Running Backend Tests
-
-From the repository root with the Python 3.11 virtual environment activated:
-
-```bash
-python -m unittest discover -s backend/tests -v
-```
-
-### Local Dataset Files
-
-To test real artwork metadata retrieval, place the team's dataset files (`metadata.csv` and `splits.csv`) in the local `data/` directory. The `data/` directory is excluded in `.gitignore` and must not be committed to Git.
-
-Metadata CSV files are loaded lazily on first lookup and cached in memory per resolved file path (keeping sample and real dataset caches separate), so repeated artwork lookups use fast dictionary access without re-reading the CSV. Use `clear_metadata_cache()` in `backend/src/metadata.py` when clearing the cache for tests or metadata updates.
-
 ## Current Status & Limitations
 
-- **Implemented:** The end-to-end mobile-to-backend prototype, modular analysis pipeline, sample and real dataset CSV metadata lookup (with field/date normalization and missing-value handling), extended artwork results UI (including no-match and missing-field handling), and automated backend unit tests (16 tests passing) are functional.
-- **Current Limitations:** Real artwork metadata is supported, but image preprocessing, trained art style classification, real artwork matching, and similarity scores are still simulated (`"mock": true`). By default, the mock pipeline uses `backend/fixtures/sample_metadata.csv` so sample IDs are not mixed with real dataset indices.
+- **Implemented:** Shared analysis pipeline (`src/pipeline.py`), real DIP preprocessing (`src/preprocess.py`), cached real dataset metadata lookup (`src/metadata.py`), Gradio web interface (`app.py`), optional FastAPI + Expo mobile app, and automated unit tests (23 tests passing).
+- **Current Limitations:** Art style classification (`src/style_model.py`) and artwork matching (`src/matcher.py`'s `find_match()`) currently use temporary teammate stub implementations and do **not** yet produce real recognition results. Trained model weights and the real feature matching index are pending, and `MATCH_THRESHOLD = 0.75` is a temporary value to be tuned once real matching is integrated.

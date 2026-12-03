@@ -1,5 +1,7 @@
 # Day 1 — Mobile Application and Backend Integration
 
+> **Historical Note:** This document records Day 1 development before the project was restructured around the shared `src/pipeline.py` pipeline and Gradio (`app.py`). See the root [README.md](../README.md) for current architecture and setup instructions.
+
 ## Overview
 
 Day 1 focused on establishing the repository structure, setting up the backend and mobile development environments, and building a working end-to-end prototype connecting the React Native mobile application to the FastAPI backend using mock analysis responses.

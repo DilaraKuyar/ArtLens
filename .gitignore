@@ -3,11 +3,19 @@ __pycache__/
 .DS_Store
 data/
 models/
+.gradio/
 *.jpg
 *.jpeg
 *.png
 *.heic
+*.webp
+*.npz
+*.joblib
+*.pt
+*.pth
+*.zip
 try_*.py
+
 # Python
 *.pyc
 venv/
