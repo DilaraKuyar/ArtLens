@@ -2,21 +2,28 @@
 
 Fonksiyonlar arasında görüntü her zaman RGB, uint8, (H, W, 3) olarak dolaşır.
 
-Adımlar (çalışma sırasıyla):
-    "detect"        -> tablonun dört köşesini bulur (Canny + Hough + kenar desteği)
-    "perspective"   -> tabloyu düz, önden bakılmış hale getirir; kenardaki düz siyah
-                       çerçeveyi (ör. laptop ekranının kenarı) kırpar
+Adımlar (çalışma sırasıyla). Her biri `steps` listesiyle ayrı ayrı açılıp kapatılır:
+    "perspective"   -> tablonun dört köşesini bulur (Canny + Hough + kenar desteği) ve
+                       tabloyu düz, önden bakılmış hale getirir (homografi)
+    "trim"          -> kenardaki dokusuz şeritleri (ör. laptop ekranının çerçevesi) kırpar;
+                       yalnızca "perspective" açıkken ve tablo bulunduğunda çalışır
     "glare"         -> parlama lekelerini bulur (HSV: çok parlak + renksiz) ve inpainting ile doldurur
     "white_balance" -> gray-world beyaz dengesi (renk kaymasını düzeltir)
     "clahe"         -> LAB'ın L kanalında CLAHE (yerel kontrast; renkleri bozmadan)
 
 Parlama, beyaz dengesi ve kontrast değişmeden önce, yani orijinal renklerde aranır.
+
+Kullanım:
+    preprocess(img)                          # tüm adımlar açık
+    preprocess(img, steps=[])                # hiçbir adım yok (görüntü aynen döner)
+    preprocess(img, steps=["perspective", "clahe"])
+    preprocess_stages(img)                   # her adımdan sonraki ara görüntüler (rapor/demo için)
 """
 
 import cv2
 import numpy as np
 
-ALL_STEPS = ["detect", "perspective", "white_balance", "clahe", "glare"]
+ALL_STEPS = ["perspective", "trim", "glare", "white_balance", "clahe"]
 
 # Tespit sırasında görüntü bu boyuta küçültülür (hız ve gürültüye karşı).
 DETECT_MAX_SIDE = 800
@@ -47,25 +54,70 @@ CLAHE_TILES = (8, 8)
 
 def preprocess(img, steps=None):
     """img: RGB, uint8, (H, W, 3).
-    steps: açık adımlar listesi. None ise hepsi açık.
+    steps: açık adımlar listesi (ALL_STEPS'ten). None ise hepsi açık, [] ise hiçbiri.
     Döner: düzeltilmiş tablo görüntüsü (RGB, uint8).
     """
-    if steps is None:
-        steps = ALL_STEPS
-    out = img
+    return _run(_check_image(img), _check_steps(steps))
 
-    if "detect" in steps and "perspective" in steps:
+
+def preprocess_stages(img, steps=None):
+    """preprocess() ile aynı adımları uygular ama her adımdan sonraki görüntüyü de döndürür.
+    Rapordaki "DIP öncesi/sonrası" görselleri ve demo için.
+    Döner: [(ad, görüntü), ...]. İlk eleman ("input", img), son elemanın görüntüsü
+    preprocess() çıktısıyla aynıdır. Tablo bulunursa köşeleri çizilmiş ("detect", ...) da eklenir.
+    """
+    stages = [("input", _check_image(img))]
+    _run(img, _check_steps(steps), stages)
+    return stages
+
+
+def _run(img, steps, stages=None):
+    """Adımları sırayla uygular. stages bir liste ise her ara görüntü (ad, görüntü) olarak eklenir."""
+    def keep(name, im):
+        if stages is not None:
+            stages.append((name, im))
+
+    out = img
+    if "perspective" in steps:
         quad = detect_painting(out)
         if quad is not None:          # bulunamazsa görüntüyü olduğu gibi kullan
-            out = trim_borders(warp_painting(out, quad))
+            keep("detect", draw_quad(out, quad))
+            out = warp_painting(out, quad)
+            keep("perspective", out)
+            if "trim" in steps:
+                out = trim_borders(out)
+                keep("trim", out)
     if "glare" in steps:
         out = remove_glare(out)
+        keep("glare", out)
     if "white_balance" in steps:
         out = white_balance(out)
+        keep("white_balance", out)
     if "clahe" in steps:
         out = apply_clahe(out)
-
+        keep("clahe", out)
     return out
+
+
+def _check_steps(steps):
+    """Adım adlarını doğrular. Yazım hatası sessizce yok sayılırsa ablation deneyi
+    yanlış sonuç verir (adım kapalı sanılır ama aslında hiç açılmamıştır)."""
+    if steps is None:
+        return list(ALL_STEPS)
+    if isinstance(steps, str):
+        raise TypeError(f'steps bir liste olmalı, ör. ["{steps}"]')
+    unknown = [s for s in steps if s not in ALL_STEPS]
+    if unknown:
+        raise ValueError(f"Bilinmeyen adım(lar): {unknown}. Geçerli adımlar: {ALL_STEPS}")
+    return list(steps)
+
+
+def _check_image(img):
+    """Ortak görüntü formatını kontrol eder: RGB, uint8, (H, W, 3)."""
+    if not isinstance(img, np.ndarray) or img.ndim != 3 or img.shape[2] != 3 or img.dtype != np.uint8:
+        got = f"{type(img).__name__} {getattr(img, 'shape', '')} {getattr(img, 'dtype', '')}"
+        raise ValueError(f"Görüntü RGB, uint8, (H, W, 3) olmalı; gelen: {got}")
+    return img
 
 
 def trim_borders(img, max_frac=TRIM_MAX_FRAC):
