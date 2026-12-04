@@ -12,3 +12,5 @@ pandas
 joblib
 tqdm
 datasets
+torch
+torchvision
