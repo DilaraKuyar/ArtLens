@@ -87,5 +87,11 @@ def predict_style(img):
 
 
 def is_confident(styles):
-    """predict_style çıktısını alır; en yüksek olasılık eşiğin üstündeyse True döner."""
-    return bool(styles) and float(styles[0][1]) >= CONFIDENCE_THRESHOLD
+    """En yüksek olasılık eşiğin üstündeyse True döner.
+    styles: predict_style çıktısı [(stil, olasılık), ...] ya da pipeline'ın
+    dönüştürdüğü biçim [{"name": ..., "confidence": ...}, ...]."""
+    if not styles:
+        return False
+    top = styles[0]
+    conf = top.get("confidence", 0.0) if isinstance(top, dict) else top[1]
+    return float(conf) >= CONFIDENCE_THRESHOLD
