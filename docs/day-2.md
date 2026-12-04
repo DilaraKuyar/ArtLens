@@ -1,5 +1,7 @@
 # Day 2 — Metadata and Model Integration Infrastructure
 
+> **Historical Note:** This document records Day 2 development before the project was restructured around the shared `src/pipeline.py` pipeline and Gradio (`app.py`). See the root [README.md](../README.md) for current architecture and setup instructions.
+
 ## Overview
 
 Day 2 focused on modularizing the FastAPI backend, building artwork metadata loading and lookup support, preparing a mock model pipeline for future machine learning integration, extending the mobile results screen to display matched artwork metadata and no-match states, and adding automated backend unit tests.

@@ -28,10 +28,9 @@ export interface ArtworkMatch {
 }
 
 export interface AnalyzeResponse {
-  filename: string;
-  mock: boolean;
   styles: PredictionItem[];
   match: ArtworkMatch;
+  metadata_error?: string;
 }
 
 export async function analyzeArtwork(imageUri: string): Promise<AnalyzeResponse> {

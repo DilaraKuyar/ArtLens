@@ -4,11 +4,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from backend.src.metadata import (
+from src.metadata import (
     clear_metadata_cache,
     get_artwork_metadata,
     load_metadata,
 )
+
+SAMPLE_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "sample_metadata.csv"
 
 
 class TestMetadata(unittest.TestCase):
@@ -17,13 +19,14 @@ class TestMetadata(unittest.TestCase):
 
     def tearDown(self):
         clear_metadata_cache()
+
     def test_load_all_five_sample_records(self):
-        records = load_metadata()
+        records = load_metadata(csv_path=SAMPLE_FIXTURE)
         self.assertEqual(len(records), 5)
         self.assertEqual(sorted(records.keys()), [0, 1, 2, 3, 4])
 
     def test_get_valid_artwork_id(self):
-        artwork = get_artwork_metadata(0)
+        artwork = get_artwork_metadata(0, csv_path=SAMPLE_FIXTURE)
         self.assertIsNotNone(artwork)
         self.assertEqual(artwork["id"], 0)
         self.assertEqual(artwork["title"], "The Starry Night")
@@ -33,25 +36,27 @@ class TestMetadata(unittest.TestCase):
         self.assertEqual(artwork["year"], "1889")
 
     def test_get_unknown_artwork_id(self):
-        self.assertIsNone(get_artwork_metadata(999))
+        self.assertIsNone(get_artwork_metadata(999, csv_path=SAMPLE_FIXTURE))
 
     def test_missing_year_returns_none(self):
-        artwork = get_artwork_metadata(4)
+        artwork = get_artwork_metadata(4, csv_path=SAMPLE_FIXTURE)
         self.assertIsNotNone(artwork)
         self.assertEqual(artwork["title"], "The Great Wave off Kanagawa")
         self.assertIsNone(artwork["year"])
 
     def test_missing_metadata_file_raises_file_not_found(self):
         missing_path = Path(tempfile.gettempdir()) / "nonexistent_artlens_metadata.csv"
-        with self.assertRaises(FileNotFoundError):
-            load_metadata(missing_path)
+        with self.assertRaises(FileNotFoundError) as ctx:
+            load_metadata(csv_path=missing_path)
+        self.assertIn("shared Drive", str(ctx.exception))
+        self.assertIn("data/", str(ctx.exception))
 
     def test_invalid_csv_structure_raises_value_error(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             bad_csv = Path(tmpdir) / "bad.csv"
             bad_csv.write_text("id,title\n0,Only Two Columns\n", encoding="utf-8")
             with self.assertRaises(ValueError):
-                load_metadata(bad_csv)
+                load_metadata(csv_path=bad_csv)
 
             bad_id_csv = Path(tmpdir) / "bad_id.csv"
             bad_id_csv.write_text(
@@ -59,7 +64,7 @@ class TestMetadata(unittest.TestCase):
                 encoding="utf-8",
             )
             with self.assertRaises(ValueError):
-                load_metadata(bad_id_csv)
+                load_metadata(csv_path=bad_id_csv)
 
     def test_real_metadata_format_normalization(self):
         real_sample = (
@@ -96,15 +101,11 @@ class TestMetadata(unittest.TestCase):
             self.assertIsNone(item3["year"])
             self.assertIsNone(item3["genre"])
 
-    def test_unknown_metadata_source_raises_value_error(self):
-        with self.assertRaises(ValueError):
-            load_metadata(source="invalid")
-
     def test_repeated_lookups_use_cache_without_rereading_csv(self):
         with patch.object(csv, "DictReader", wraps=csv.DictReader) as mock_reader:
-            first = get_artwork_metadata(0)
-            second = get_artwork_metadata(1)
-            third = get_artwork_metadata(999)
+            first = get_artwork_metadata(0, csv_path=SAMPLE_FIXTURE)
+            second = get_artwork_metadata(1, csv_path=SAMPLE_FIXTURE)
+            third = get_artwork_metadata(999, csv_path=SAMPLE_FIXTURE)
 
         self.assertEqual(mock_reader.call_count, 1)
         self.assertEqual(first["title"], "The Starry Night")
@@ -113,12 +114,12 @@ class TestMetadata(unittest.TestCase):
 
     def test_clear_metadata_cache_reloads_csv(self):
         with patch.object(csv, "DictReader", wraps=csv.DictReader) as mock_reader:
-            get_artwork_metadata(0)
-            get_artwork_metadata(1)
+            get_artwork_metadata(0, csv_path=SAMPLE_FIXTURE)
+            get_artwork_metadata(1, csv_path=SAMPLE_FIXTURE)
             self.assertEqual(mock_reader.call_count, 1)
 
             clear_metadata_cache()
-            get_artwork_metadata(0)
+            get_artwork_metadata(0, csv_path=SAMPLE_FIXTURE)
             self.assertEqual(mock_reader.call_count, 2)
 
     def test_caches_are_separate_per_csv_path(self):
@@ -130,7 +131,7 @@ class TestMetadata(unittest.TestCase):
             real_csv = Path(tmpdir) / "metadata.csv"
             real_csv.write_text(real_sample, encoding="utf-8")
 
-            sample_item = get_artwork_metadata(0, source="sample")
+            sample_item = get_artwork_metadata(0, csv_path=SAMPLE_FIXTURE)
             real_item = get_artwork_metadata(0, csv_path=real_csv)
 
         self.assertEqual(sample_item["title"], "The Starry Night")
