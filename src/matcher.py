@@ -1,151 +1,279 @@
-"""ArtLens - Klasik özellik çıkarımı ve tablo eşleştirme (Kişi 3).
+"""ArtLens - Tablo eşleştirme ve ResNet50 özellik indeksi (Kişi 3).
 
 Fonksiyonlar arasında görüntü her zaman RGB, uint8, (H, W, 3) olarak dolaşır.
-OpenCV dönüşümleri yalnızca RGB sürümleriyle yapılır (COLOR_RGB2HSV, COLOR_RGB2GRAY).
 
-Klasik özellik vektörü (SVM taban modeli için):
-    - HSV renk histogramı : 16 + 8 + 8 = 32 boyut
-    - LBP doku histogramı : n_points + 2 = 18 boyut (Ojala et al., 2002, uniform)
-    - GLCM doku özellikleri: 6 özellik × 3 mesafe = 18 boyut (Haralick et al., 1973)
-    Toplam: 68 boyutlu float32 vektör.
+Tablo eşleştirme (ResNet50 özellik indeksi):
+    - Fine-tune edilmemiş, ImageNet ağırlıklı ResNet50'nin 2048 boyutlu avgpool çıktısı.
+    - L2-normalize edilip float16 olarak models/features.npy dosyasına kaydedilir.
+    - models/feature_ids.npy her satırın metadata.csv'deki idx değerini tutar (zorunlu:
+      indeks 28.5k'lık alt kümeden oluştuğu için satır numarası idx ile aynı değildir).
+    - Arama saf NumPy cosine benzerliği (parçalı float32 çarpım) ile yapılır.
+
+Klasik özellik çıkarımı (HSV + LBP + GLCM) ve SVM taban modeli src/classical.py
+modülüne ayrılmıştır; böylece arayüz yalnızca find_match için scikit-image veya
+scikit-learn yüklemek zorunda kalmaz.
 """
 
-import cv2 # RGB→HSV, RGB→Gray , histogram ve yeniden boyutlandırma 
+import os
+from pathlib import Path
+
 import numpy as np
-from skimage.feature import graycomatrix, graycoprops, local_binary_pattern
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.svm import SVC
+from PIL import Image
 
-# 
-FEATURE_IMG_SIZE = (256, 256) #büyük ve küçük tablolarda LBP/GLCM mesafeleri aynı ölçekte olsun diye
-HSV_BINS = (16, 8, 8) # hsv yani renktonu - doygunluj - parlaklık
+# ResNet50 özellik indeksi varsayılan yolları (models/ git'e girmez; ortak Drive'dan indirilir)
+_MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
+DEFAULT_FEATURES_PATH = Path(
+    os.environ.get("ARTLENS_FEATURES_PATH", _MODELS_DIR / "features.npy")
+)
+DEFAULT_FEATURE_IDS_PATH = Path(
+    os.environ.get("ARTLENS_FEATURE_IDS_PATH", _MODELS_DIR / "feature_ids.npy")
+)
+RESNET_EMBEDDING_DIM = 2048
+SEARCH_CHUNK_SIZE = 16384
 
-LBP_RADIUS = 2           #Her pikselin etrafında 2 piksel yarıçaplı çemberde 16 komşuya bakılır. 
-LBP_N_POINTS = 16        #"uniform" modu sadece anlamlı doku desenlerini 
-LBP_METHOD = "uniform"   # (kenar, köşe, düz alan) tutar, gürültüyü tek kutuda toplar → 16 + 2 = 18 kutu.
+# Lazy-loaded önbellekler (torch kurulu olmayan ortamda da import ve testler çalışsın diye)
+_resnet_model = None
+_resnet_device = None
+_resnet_transform = None
+_INDEX_CACHE: dict[tuple[Path, Path], tuple[np.ndarray, np.ndarray]] = {}
 
-GLCM_DISTANCES = (1, 2, 4)
-GLCM_ANGLES = (0.0, np.pi / 4, np.pi / 2, 3 * np.pi / 4)
-GLCM_LEVELS = 32
-GLCM_PROPS = ("contrast", "dissimilarity", "homogeneity", "energy", "correlation", "ASM")
+
+def _pick_device(torch_module):
+    if torch_module.cuda.is_available():
+        return torch_module.device("cuda")
+    if hasattr(torch_module.backends, "mps") and torch_module.backends.mps.is_available():
+        return torch_module.device("mps")
+    return torch_module.device("cpu")
+
+
+def build_transform():
+    """İndeksteki görsellerle aynı ön işleme.
+
+    Veri setindeki görseller 256x256 kare (en-boy oranı sıkıştırılmış) olduğu için sorgu
+    fotoğrafı da önce 256x256'ya sıkıştırılır (style_model.py ile aynı). Resize(256) +
+    CenterCrop kullanılsaydı kare olmayan fotoğrafların kenarları kesilir, indeksteki
+    sıkıştırılmış tam tabloyla aynı görünmezdi. Veri setindeki kare görsellerde bu
+    dönüşüm Resize(256) ile birebir aynıdır, bu yüzden indeksi yeniden üretmek gerekmez.
+    """
+    from torchvision import transforms
+
+    return transforms.Compose(
+        [
+            transforms.Resize((256, 256)),
+            transforms.CenterCrop(224),
+            transforms.ToTensor(),
+            transforms.Normalize(
+                mean=[0.485, 0.456, 0.406],
+                std=[0.229, 0.224, 0.225],
+            ),
+        ]
+    )
+
+
+def _load_resnet_extractor():
+    """ImageNet ağırlıklı, fine-tune edilmemiş ResNet50 özellik çıkarıcıyı ilk çağrıda yükler."""
+    global _resnet_model, _resnet_device, _resnet_transform
+    if _resnet_model is not None:
+        return _resnet_model, _resnet_device, _resnet_transform
+
+    import torch
+    from torchvision import models
+
+    weights = models.ResNet50_Weights.DEFAULT
+    model = models.resnet50(weights=weights)
+    model.fc = torch.nn.Identity()  # avgpool sonrası 2048 boyutlu vektör
+
+    device = _pick_device(torch)
+    model = model.to(device).eval()
+
+    transform = build_transform()
+
+    _resnet_model = model
+    _resnet_device = device
+    _resnet_transform = transform
+    return _resnet_model, _resnet_device, _resnet_transform
+
+
+def l2_normalize(vectors: np.ndarray, eps: float = 1e-12) -> np.ndarray:
+    """1B veya 2B vektörleri satır bazında L2-normalize eder (float32 döner)."""
+    arr = np.asarray(vectors, dtype=np.float32)
+    if arr.ndim == 1:
+        norm = float(np.linalg.norm(arr))
+        return arr / max(norm, eps)
+    if arr.ndim == 2:
+        norms = np.linalg.norm(arr, axis=1, keepdims=True)
+        norms = np.maximum(norms, eps)
+        return arr / norms
+    raise ValueError(f"Expected 1D or 2D array, got shape {arr.shape}")
+
+
+def extract_resnet_feature(img: np.ndarray) -> np.ndarray:
+    """RGB uint8 (H, W, 3) görüntüden L2-normalize 2048 boyutlu ResNet50 vektörü çıkarır.
+
+    Döner: (2048,) float32 birim vektör.
+    """
+    model, device, transform = _load_resnet_extractor()
+    import torch
+
+    pil = Image.fromarray(np.asarray(img, dtype=np.uint8)).convert("RGB")
+    tensor = transform(pil).unsqueeze(0).to(device)
+    with torch.inference_mode():
+        feat = model(tensor)[0].detach().cpu().numpy().astype(np.float32)
+    return l2_normalize(feat)
+
+
+def clear_feature_index_cache() -> None:
+    """Bellekte önbelleklenmiş özellik indekslerini temizler."""
+    _INDEX_CACHE.clear()
+
+
+def _resolve_features_path(features_path: Path | str | None) -> Path:
+    if features_path is not None:
+        return Path(features_path).resolve()
+    env_val = os.environ.get("ARTLENS_FEATURES_PATH")
+    if env_val:
+        return Path(env_val).resolve()
+    return Path(DEFAULT_FEATURES_PATH).resolve()
+
+
+def _resolve_ids_path(
+    features_path: Path | str | None,
+    resolved_feat_path: Path,
+    ids_path: Path | str | None,
+) -> Path:
+    if ids_path is not None:
+        return Path(ids_path).resolve()
+    if features_path is None:
+        env_val = os.environ.get("ARTLENS_FEATURE_IDS_PATH")
+        return Path(env_val).resolve() if env_val else Path(DEFAULT_FEATURE_IDS_PATH).resolve()
+    return resolved_feat_path.parent / "feature_ids.npy"
+
+
+def load_feature_index(
+    features_path: Path | str | None = None,
+    ids_path: Path | str | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Kaydedilmiş özellik indeksini (features.npy ve feature_ids.npy) yükler.
+
+    Bellek tasarrufu için matris float16 olarak tutulur.
+    """
+    feat_path = _resolve_features_path(features_path)
+    resolved_ids_path = _resolve_ids_path(features_path, feat_path, ids_path)
+
+    cache_key = (feat_path, resolved_ids_path)
+    if cache_key in _INDEX_CACHE:
+        return _INDEX_CACHE[cache_key]
+
+    if not feat_path.exists():
+        raise FileNotFoundError(
+            f"Özellik indeksi bulunamadı: {feat_path}. "
+            "Ortak Drive'daki artlens/models/features.npy (ve feature_ids.npy) "
+            "dosyalarını repodaki models/ klasörüne koyun."
+        )
+
+    features = np.load(feat_path)
+    if features.ndim != 2 or features.shape[0] == 0:
+        raise ValueError(
+            f"Geçersiz özellik matrisi boyutu: {features.shape}. (N, D) bekleniyordu."
+        )
+
+    # Satır numarası veri setindeki idx ile aynı olmadığı için ID dosyası zorunlu;
+    # yoksa kart sessizce yanlış tabloyu gösterirdi.
+    if not resolved_ids_path.exists():
+        raise FileNotFoundError(
+            f"Özellik ID dosyası bulunamadı: {resolved_ids_path}. "
+            "Ortak Drive'daki artlens/models/feature_ids.npy dosyasını features.npy'nin "
+            "yanına koyun."
+        )
+    feature_ids = np.asarray(np.load(resolved_ids_path), dtype=np.int64).ravel()
+    if len(feature_ids) != features.shape[0]:
+        raise ValueError(
+            f"feature_ids uzunluğu ({len(feature_ids)}) ile "
+            f"features satır sayısı ({features.shape[0]}) uyuşmuyor."
+        )
+
+    _INDEX_CACHE[cache_key] = (features, feature_ids)
+    return features, feature_ids
+
+
+def search_nearest(
+    query_vec: np.ndarray,
+    features: np.ndarray,
+    feature_ids: np.ndarray | None = None,
+    top_k: int = 1,
+    chunk_size: int = SEARCH_CHUNK_SIZE,
+) -> list[tuple[int, float]]:
+    """L2-normalize sorgu vektörü ile indeks arasında en yakın top_k komşuyu bulur.
+
+    İndeks float16 olsa bile iç çarpım parçalı float32 ile hesaplanır; böylece hem
+    sayısal doğruluk korunur hem de büyük indekslerde (100k+) RAM artışı sınırlı kalır.
+
+    Döner: [(veri_seti_idx, cosine_benzerlik), ...] azalan skor sırasıyla.
+    """
+    if top_k <= 0:
+        return []
+    n_items = features.shape[0]
+    if n_items == 0:
+        return []
+    k = min(int(top_k), n_items)
+
+    q = l2_normalize(query_vec)
+    if q.shape[0] != features.shape[1]:
+        raise ValueError(
+            f"Sorgu boyutu ({q.shape[0]}) ile indeks boyutu ({features.shape[1]}) uyuşmuyor."
+        )
+
+    scores = np.empty(n_items, dtype=np.float32)
+    step = max(1, int(chunk_size))
+    for start in range(0, n_items, step):
+        end = min(start + step, n_items)
+        chunk = np.asarray(features[start:end], dtype=np.float32)
+        scores[start:end] = chunk @ q
+
+    if k == 1:
+        best_pos = int(np.argmax(scores))
+        top_positions = np.array([best_pos], dtype=np.int64)
+    elif k == n_items:
+        top_positions = np.argsort(scores)[::-1]
+    else:
+        part = np.argpartition(scores, -k)[-k:]
+        top_positions = part[np.argsort(scores[part])[::-1]]
+
+    results: list[tuple[int, float]] = []
+    for pos in top_positions:
+        row_pos = int(pos)
+        dataset_idx = int(feature_ids[row_pos]) if feature_ids is not None else row_pos
+        sim = float(np.clip(scores[row_pos], 0.0, 1.0))
+        results.append((dataset_idx, sim))
+    return results
+
+
+def find_top_k(
+    img: np.ndarray,
+    k: int = 50,
+    features_path: Path | str | None = None,
+    ids_path: Path | str | None = None,
+) -> list[tuple[int, float]]:
+    """RGB uint8 görüntü için ResNet50 indeksindeki en benzer ilk k tabloyu döner.
+
+    Cuma günkü SIFT/ORB yeniden sıralaması bu fonksiyonun döndürdüğü ilk 50 aday
+    üzerinde çalışır.
+    """
+    features, feature_ids = load_feature_index(
+        features_path=features_path,
+        ids_path=ids_path,
+    )
+    query_vec = extract_resnet_feature(img)
+    return search_nearest(query_vec, features, feature_ids=feature_ids, top_k=k)
 
 
 def find_match(img):
-    """Yüklenen görüntünün hangi foto olduğunu bulan fonksiton
+    """Yüklenen görüntünün veri setindeki en benzer tablosunu bulur.
+
     img: RGB, uint8, (H, W, 3) düzeltilmiş tablo görüntüsü.
     Döner: (veri setindeki satır indeksi, benzerlik skoru 0-1).
     """
-    return 0, 0.9  # sahte sürüm dönüyo şuanlık; Perşembe ResNet50 indeksine bağlanacak
-
-
-def extract_hsv_hist(img, bins=HSV_BINS):
-    """RGB görüntüden normalize edilmiş 1B HSV renk histogramı çıkarır.
-
-    OpenCV HSV aralıkları: H in [0, 180), S in [0, 256), V in [0, 256).
-    Her kanal kendi içinde L1-normalize edilir (çözünürlükten bağımsız).
-    Döner: (sum(bins),) float32 vektör (varsayılan: 32 boyut).
-    """
-    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
-    ranges = ((0, 180), (0, 256), (0, 256))
-    hists = []
-    for ch, n_bins, rng in zip(range(3), bins, ranges):
-        h = cv2.calcHist([hsv], [ch], None, [n_bins], list(rng)).ravel().astype(np.float32)
-        h /= h.sum() + 1e-7
-        hists.append(h)
-    return np.concatenate(hists)
-
-
-def extract_lbp(img, radius=LBP_RADIUS, n_points=LBP_N_POINTS, method=LBP_METHOD):
-    """RGB görüntüden uniform Local Binary Pattern (LBP) doku histogramı çıkarır.
-
-    Döner: (n_points + 2,) float32 vektör (varsayılan: 18 boyut).
-    """
-    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-    lbp = local_binary_pattern(gray, P=n_points, R=radius, method=method)
-    n_bins = n_points + 2 if method == "uniform" else int(lbp.max() + 1)
-    hist, _ = np.histogram(lbp.ravel(), bins=n_bins, range=(0, n_bins))
-    hist = hist.astype(np.float32)
-    hist /= hist.sum() + 1e-7
-    return hist
-
-
-def extract_glcm(
-    img,
-    distances=GLCM_DISTANCES,
-    angles=GLCM_ANGLES,
-    levels=GLCM_LEVELS,
-    props=GLCM_PROPS,
-):
-    """RGB görüntüden Gray-Level Co-occurrence Matrix (GLCM) doku özellikleri çıkarır.
-
-    Gri seviye 0..255 -> 0..(levels-1) aralığına indirgenir, açılar üzerinden ortalama
-    alınarak dönmeye karşı dayanıklı hale getirilir.
-    Döner: (len(props) * len(distances),) float32 vektör (varsayılan: 18 boyut).
-    """
-    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-    quant = ((gray.astype(np.uint16) * levels) // 256).astype(np.uint8)
-    glcm = graycomatrix(
-        quant,
-        distances=list(distances),
-        angles=list(angles),
-        levels=levels,
-        symmetric=True,
-        normed=True,
-    )
-    feats = [graycoprops(glcm, p).mean(axis=1) for p in props]
-    return np.concatenate(feats).astype(np.float32)
-
-
-def extract_classical_features(img, size=FEATURE_IMG_SIZE):
-    """HSV histogram + LBP + GLCM özelliklerini tek vektörde birleştirir.
-
-    Önce sabit boyuta (varsayılan 256x256) ölçeklenir; böylece LBP yarıçapı ve
-    GLCM piksel mesafeleri farklı çözünürlükteki tablolarda tutarlı kalır.
-    Döner: (68,) float32 vektör.
-    """
-    h, w = img.shape[:2]
-    interp = cv2.INTER_AREA if (h > size[1] or w > size[0]) else cv2.INTER_LINEAR
-    resized = cv2.resize(img, size, interpolation=interp)
-    return np.concatenate(
-        [
-            extract_hsv_hist(resized),
-            extract_lbp(resized),
-            extract_glcm(resized),
-        ]
-    ).astype(np.float32)
-
-
-def train_classical_svm(X_train, y_train, C=10.0, gamma="scale", random_state=42):
-    """Klasik özellik vektörleri (HSV + LBP + GLCM) üzerinde RBF-SVM eğitir.
-
-    Özellik ölçekleri farklı olduğu için (ör. GLCM contrast vs normalize histogram)
-    StandardScaler ile boru hattı (Pipeline) kurulur.
-    """
-    model = make_pipeline(
-        StandardScaler(),
-        SVC(
-            kernel="rbf",
-            C=C,
-            gamma=gamma,
-            class_weight="balanced",
-            random_state=random_state,
-        ),
-    )
-    model.fit(X_train, y_train)
-    return model
-
-
-def evaluate_classical_svm(model, X_eval, y_eval):
-    """Eğitilmiş SVM modelini değerlendirir; doğruluk, macro/weighted F1 ve rapor döner."""
-    preds = model.predict(X_eval)
-    labels = sorted(set(y_eval) | set(preds))
-    return {
-        "accuracy": float(accuracy_score(y_eval, preds)),
-        "macro_f1": float(f1_score(y_eval, preds, average="macro", zero_division=0)),
-        "weighted_f1": float(f1_score(y_eval, preds, average="weighted", zero_division=0)),
-        "labels": labels,
-        "confusion_matrix": confusion_matrix(y_eval, preds, labels=labels),
-        "report": classification_report(y_eval, preds, zero_division=0),
-    }
+    matches = find_top_k(img, k=1)
+    if not matches:
+        return None, 0.0
+    return matches[0]
