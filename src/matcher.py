@@ -5,7 +5,8 @@ Fonksiyonlar arasında görüntü her zaman RGB, uint8, (H, W, 3) olarak dolaş�
 Tablo eşleştirme (ResNet50 özellik indeksi):
     - Fine-tune edilmemiş, ImageNet ağırlıklı ResNet50'nin 2048 boyutlu avgpool çıktısı.
     - L2-normalize edilip float16 olarak models/features.npy dosyasına kaydedilir.
-    - İsteğe bağlı models/feature_ids.npy her satırın metadata.csv'deki idx değerini tutar.
+    - models/feature_ids.npy her satırın metadata.csv'deki idx değerini tutar (zorunlu:
+      indeks 28.5k'lık alt kümeden oluştuğu için satır numarası idx ile aynı değildir).
     - Arama saf NumPy cosine benzerliği (parçalı float32 çarpım) ile yapılır.
 
 Klasik özellik çıkarımı (HSV + LBP + GLCM) ve SVM taban modeli src/classical.py
@@ -34,7 +35,7 @@ SEARCH_CHUNK_SIZE = 16384
 _resnet_model = None
 _resnet_device = None
 _resnet_transform = None
-_INDEX_CACHE: dict[tuple[Path, Path | None], tuple[np.ndarray, np.ndarray | None]] = {}
+_INDEX_CACHE: dict[tuple[Path, Path], tuple[np.ndarray, np.ndarray]] = {}
 
 
 def _pick_device(torch_module):
@@ -45,25 +46,20 @@ def _pick_device(torch_module):
     return torch_module.device("cpu")
 
 
-def _load_resnet_extractor():
-    """ImageNet ağırlıklı, fine-tune edilmemiş ResNet50 özellik çıkarıcıyı ilk çağrıda yükler."""
-    global _resnet_model, _resnet_device, _resnet_transform
-    if _resnet_model is not None:
-        return _resnet_model, _resnet_device, _resnet_transform
+def build_transform():
+    """İndeksteki görsellerle aynı ön işleme.
 
-    import torch
-    from torchvision import models, transforms
+    Veri setindeki görseller 256x256 kare (en-boy oranı sıkıştırılmış) olduğu için sorgu
+    fotoğrafı da önce 256x256'ya sıkıştırılır (style_model.py ile aynı). Resize(256) +
+    CenterCrop kullanılsaydı kare olmayan fotoğrafların kenarları kesilir, indeksteki
+    sıkıştırılmış tam tabloyla aynı görünmezdi. Veri setindeki kare görsellerde bu
+    dönüşüm Resize(256) ile birebir aynıdır, bu yüzden indeksi yeniden üretmek gerekmez.
+    """
+    from torchvision import transforms
 
-    weights = models.ResNet50_Weights.DEFAULT
-    model = models.resnet50(weights=weights)
-    model.fc = torch.nn.Identity()  # avgpool sonrası 2048 boyutlu vektör
-
-    device = _pick_device(torch)
-    model = model.to(device).eval()
-
-    transform = transforms.Compose(
+    return transforms.Compose(
         [
-            transforms.Resize(256),
+            transforms.Resize((256, 256)),
             transforms.CenterCrop(224),
             transforms.ToTensor(),
             transforms.Normalize(
@@ -72,6 +68,25 @@ def _load_resnet_extractor():
             ),
         ]
     )
+
+
+def _load_resnet_extractor():
+    """ImageNet ağırlıklı, fine-tune edilmemiş ResNet50 özellik çıkarıcıyı ilk çağrıda yükler."""
+    global _resnet_model, _resnet_device, _resnet_transform
+    if _resnet_model is not None:
+        return _resnet_model, _resnet_device, _resnet_transform
+
+    import torch
+    from torchvision import models
+
+    weights = models.ResNet50_Weights.DEFAULT
+    model = models.resnet50(weights=weights)
+    model.fc = torch.nn.Identity()  # avgpool sonrası 2048 boyutlu vektör
+
+    device = _pick_device(torch)
+    model = model.to(device).eval()
+
+    transform = build_transform()
 
     _resnet_model = model
     _resnet_device = device
@@ -125,22 +140,20 @@ def _resolve_ids_path(
     features_path: Path | str | None,
     resolved_feat_path: Path,
     ids_path: Path | str | None,
-) -> Path | None:
+) -> Path:
     if ids_path is not None:
         return Path(ids_path).resolve()
     if features_path is None:
         env_val = os.environ.get("ARTLENS_FEATURE_IDS_PATH")
-        candidate = Path(env_val).resolve() if env_val else Path(DEFAULT_FEATURE_IDS_PATH).resolve()
-    else:
-        candidate = resolved_feat_path.parent / "feature_ids.npy"
-    return candidate if candidate.exists() else None
+        return Path(env_val).resolve() if env_val else Path(DEFAULT_FEATURE_IDS_PATH).resolve()
+    return resolved_feat_path.parent / "feature_ids.npy"
 
 
 def load_feature_index(
     features_path: Path | str | None = None,
     ids_path: Path | str | None = None,
-) -> tuple[np.ndarray, np.ndarray | None]:
-    """Kaydedilmiş özellik indeksini (features.npy ve varsa feature_ids.npy) yükler.
+) -> tuple[np.ndarray, np.ndarray]:
+    """Kaydedilmiş özellik indeksini (features.npy ve feature_ids.npy) yükler.
 
     Bellek tasarrufu için matris float16 olarak tutulur.
     """
@@ -164,16 +177,20 @@ def load_feature_index(
             f"Geçersiz özellik matrisi boyutu: {features.shape}. (N, D) bekleniyordu."
         )
 
-    feature_ids: np.ndarray | None = None
-    if resolved_ids_path is not None:
-        if not resolved_ids_path.exists():
-            raise FileNotFoundError(f"Özellik ID dosyası bulunamadı: {resolved_ids_path}")
-        feature_ids = np.asarray(np.load(resolved_ids_path), dtype=np.int64).ravel()
-        if len(feature_ids) != features.shape[0]:
-            raise ValueError(
-                f"feature_ids uzunluğu ({len(feature_ids)}) ile "
-                f"features satır sayısı ({features.shape[0]}) uyuşmuyor."
-            )
+    # Satır numarası veri setindeki idx ile aynı olmadığı için ID dosyası zorunlu;
+    # yoksa kart sessizce yanlış tabloyu gösterirdi.
+    if not resolved_ids_path.exists():
+        raise FileNotFoundError(
+            f"Özellik ID dosyası bulunamadı: {resolved_ids_path}. "
+            "Ortak Drive'daki artlens/models/feature_ids.npy dosyasını features.npy'nin "
+            "yanına koyun."
+        )
+    feature_ids = np.asarray(np.load(resolved_ids_path), dtype=np.int64).ravel()
+    if len(feature_ids) != features.shape[0]:
+        raise ValueError(
+            f"feature_ids uzunluğu ({len(feature_ids)}) ile "
+            f"features satır sayısı ({features.shape[0]}) uyuşmuyor."
+        )
 
     _INDEX_CACHE[cache_key] = (features, feature_ids)
     return features, feature_ids

@@ -1,3 +1,4 @@
+import importlib.util
 import os
 import tempfile
 import unittest
@@ -105,6 +106,30 @@ class TestMatcherIndexAndSearch(unittest.TestCase):
             np.save(ids_path, np.arange(3, dtype=np.int64))
             with self.assertRaises(ValueError):
                 matcher.load_feature_index(features_path=feat_path, ids_path=ids_path)
+
+    def test_load_feature_index_requires_feature_ids(self):
+        # ID dosyası yoksa satır numarası idx sanılmamalı: açık bir hata verilmeli.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            feat_path = Path(tmpdir) / "features.npy"
+            np.save(feat_path, np.ones((5, 8), dtype=np.float16))
+            with self.assertRaises(FileNotFoundError):
+                matcher.load_feature_index(features_path=feat_path)
+
+    @unittest.skipUnless(importlib.util.find_spec("torchvision"), "torchvision kurulu değil")
+    def test_transform_squashes_wide_photo_instead_of_cropping(self):
+        # Geniş bir görüntü: sol üçte bir kırmızı, orta yeşil, sağ mavi.
+        # İndeksteki görseller sıkıştırılmış tam tablo olduğu için sorgu da sıkıştırılmalı:
+        # kenarlardaki kırmızı ve mavi kaybolmamalı (Resize(256) + CenterCrop ikisini de keserdi).
+        from PIL import Image
+
+        img = np.zeros((100, 300, 3), dtype=np.uint8)
+        img[:, :100, 0] = 255
+        img[:, 100:200, 1] = 255
+        img[:, 200:, 2] = 255
+        tensor = matcher.build_transform()(Image.fromarray(img))
+        self.assertEqual(tuple(tensor.shape), (3, 224, 224))
+        self.assertGreater(float(tensor[0, :, 5].mean()), 1.0)    # sol kenar kırmızı
+        self.assertGreater(float(tensor[2, :, -5].mean()), 1.0)   # sağ kenar mavi
 
     def test_classical_feature_vector_shape(self):
         img = self.rng.integers(0, 256, size=(120, 160, 3), dtype=np.uint8)
