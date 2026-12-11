@@ -1,10 +1,14 @@
 # src/style_model.py (Kişi 1 - Cihan Kudret Malçok)
-"""Sanat stili sınıflandırıcı: ImageNet ile önceden eğitilmiş, WikiArt'ın 14 stilinde
-ince ayarlanmış ResNet50 (notebooks/02_train_style.ipynb).
+"""Sanat stili sınıflandırıcı: donuk CLIP ViT-L/14 görüntü kodlayıcısı + WikiArt'ın
+14 stilinde eğitilmiş doğrusal katman (notebooks/03_clip_style.ipynb).
 
-Model dosyası: models/style_resnet50.pt (git'e girmez; ortak Drive'daki
-artlens/models klasöründen indirip repodaki models/ klasörüne koyun).
-Farklı bir yol için ARTLENS_STYLE_MODEL ortam değişkeni kullanılabilir.
+Model dosyaları (git'e girmez; ortak Drive'daki artlens/models klasöründen indirip
+repodaki models/ klasörüne koyun):
+    models/clip_vitl14/          CLIP ağırlıkları (save_pretrained klasörü, ~1,2 GB)
+    models/style_clip_head.pt    doğrusal katman + ayarlar (eşik, TTA, ensemble)
+    models/style_resnet50.pt     yalnızca ensemble açıksa gerekir
+Model internetten İNDİRİLMEZ (sunum günü internet olmasa da çalışsın diye).
+Farklı bir klasör için ARTLENS_STYLE_MODEL_DIR ortam değişkeni kullanılabilir.
 """
 
 import os
@@ -13,26 +17,32 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-# torch/torchvision burada değil, ilk tahminde (_load) içe aktarılır. Böylece torch kurulu
+# torch/transformers burada değil, ilk tahminde (_load) içe aktarılır. Böylece torch kurulu
 # olmayan bir bilgisayarda da uygulama ve testler açılır; sadece gerçek tahmin torch ister.
 
-MODEL_PATH = Path(
-    os.environ.get(
-        "ARTLENS_STYLE_MODEL",
-        Path(__file__).resolve().parent.parent / "models" / "style_resnet50.pt",
-    )
-)
+MODEL_DIR = Path(os.environ.get(
+    "ARTLENS_STYLE_MODEL_DIR", Path(__file__).resolve().parent.parent / "models"))
+CLIP_SUBDIR = "clip_vitl14"
+HEAD_FILE = "style_clip_head.pt"
+RESNET_FILE = "style_resnet50.pt"
 
 # Güven eşiği: en yüksek olasılık bunun altındaysa tahmin "emin değilim" sayılır.
-# Val setinde seçildi: eşik üstü tahminler %77 kapsam, %70 doğruluk;
-# eşik altı tahminlerde doğruluk %34.
+# Gerçek değer val setinde seçilir ve checkpoint'ten okunur; bu sadece varsayılan.
 CONFIDENCE_THRESHOLD = 0.4
 UNSURE_MESSAGE = "Emin değilim ama en yakın tahminler şunlar:"
 
-_model = None
-_class_names = None
-_device = None
-_transform = None
+CLIP_MEAN = [0.48145466, 0.4578275, 0.40821073]
+CLIP_STD = [0.26862954, 0.26130258, 0.27577711]
+CLIP_SIZE = 224
+
+_state = None   # ilk tahminde dolar: encoder, head, class_names, tta, w, resnet
+
+
+def _missing(path):
+    return FileNotFoundError(
+        f"Stil modeli dosyası bulunamadı: {path}. Drive'daki artlens/models klasöründeki "
+        f"{CLIP_SUBDIR}/, {HEAD_FILE} (ve ensemble açıksa {RESNET_FILE}) dosyalarını repodaki "
+        "models/ klasörüne koyun.")
 
 
 def _pick_device(torch):
@@ -43,47 +53,116 @@ def _pick_device(torch):
     return torch.device("cpu")
 
 
-def _load():
-    """Modeli ilk çağrıda bir kez yükler, sonraki çağrılarda hazır olanı kullanır."""
-    global _model, _class_names, _device, _transform
-    if _model is not None:
-        return
+def _build_encoder(clip_dir):
+    """CLIP görüntü kodlayıcısını yerel klasörden yükler.
+    Döner: (N, 3, 224, 224) tensör -> (N, 768) image_embeds veren fonksiyon."""
+    import torch
+    from transformers import CLIPVisionModelWithProjection
+
+    device = _pick_device(torch)
+    model = CLIPVisionModelWithProjection.from_pretrained(clip_dir, local_files_only=True)
+    model = model.to(device).eval()
+
+    def encode(x):
+        with torch.no_grad():
+            return model(pixel_values=x.to(device)).image_embeds.float().cpu()
+    return encode
+
+
+def _build_resnet(path):
+    """Eski ResNet50 stil modelini yükler. Döner: img -> (14,) olasılık tensörü."""
     import torch
     from torchvision import models, transforms
 
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Stil modeli bulunamadı: {MODEL_PATH}. "
-            "Drive'daki artlens/models/style_resnet50.pt dosyasını repodaki models/ klasörüne koyun."
-        )
-    ck = torch.load(MODEL_PATH, map_location="cpu", weights_only=True)
-    _class_names = list(ck["class_names"])
+    ck = torch.load(path, map_location="cpu", weights_only=True)
     model = models.resnet50(weights=None)
-    model.fc = torch.nn.Linear(model.fc.in_features, len(_class_names))
+    model.fc = torch.nn.Linear(model.fc.in_features, len(ck["class_names"]))
     model.load_state_dict(ck["model"])
-    _device = _pick_device(torch)
-    _model = model.to(_device).eval()
-    # Eğitimdeki val/test dönüşümüyle aynı. Veri setindeki görseller 256x256 kare
-    # (en-boy oranı sıkıştırılmış) olduğu için gelen görsel de 256x256'ya sıkıştırılır.
-    _transform = transforms.Compose([
+    model.eval()
+    tf = transforms.Compose([
         transforms.Resize((256, 256)),
         transforms.CenterCrop(224),
         transforms.ToTensor(),
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
     ])
 
+    def probs(img):
+        x = tf(Image.fromarray(img)).unsqueeze(0)
+        with torch.no_grad():
+            return torch.softmax(model(x), dim=1)[0]
+    return probs
+
+
+def _load():
+    """Modeli ilk çağrıda bir kez yükler, sonraki çağrılarda hazır olanı kullanır."""
+    global _state, CONFIDENCE_THRESHOLD
+    if _state is not None:
+        return _state
+    import torch
+
+    clip_dir, head_path = MODEL_DIR / CLIP_SUBDIR, MODEL_DIR / HEAD_FILE
+    for p in (clip_dir, head_path):
+        if not p.exists():
+            raise _missing(p)
+    ck = torch.load(head_path, map_location="cpu", weights_only=True)
+    head = torch.nn.Linear(768, len(ck["class_names"]))
+    head.load_state_dict(ck["state_dict"])
+    head.eval()
+
+    w = float(ck.get("ensemble_resnet_weight", 0.0))
+    resnet = None
+    if w > 0:
+        resnet_path = MODEL_DIR / RESNET_FILE
+        if not resnet_path.exists():
+            raise _missing(resnet_path)
+        resnet = _build_resnet(resnet_path)
+
+    CONFIDENCE_THRESHOLD = float(ck.get("threshold", CONFIDENCE_THRESHOLD))
+    _state = {"encoder": _build_encoder(clip_dir), "head": head,
+              "class_names": list(ck["class_names"]), "tta": bool(ck.get("tta_flip", False)),
+              "w": w, "resnet": resnet}
+    return _state
+
+
+def preprocess_for_clip(img):
+    """RGB uint8 (H, W, 3) -> (1, 3, 224, 224) float32 tensör.
+    Veri setindeki görseller kareye sıkıştırılmış olduğu için gelen görsel de 224x224'e
+    sıkıştırılır (kırpılmaz); eğitimdeki özellik çıkarma ile birebir aynı."""
+    import torch
+
+    pil = Image.fromarray(np.asarray(img, dtype=np.uint8)).convert("RGB")
+    pil = pil.resize((CLIP_SIZE, CLIP_SIZE), Image.BICUBIC)
+    x = torch.from_numpy(np.asarray(pil, dtype=np.float32) / 255.0).permute(2, 0, 1)
+    mean = torch.tensor(CLIP_MEAN).view(3, 1, 1)
+    std = torch.tensor(CLIP_STD).view(3, 1, 1)
+    return ((x - mean) / std).unsqueeze(0)
+
+
+def _clip_probs(state, img):
+    import torch
+
+    x = preprocess_for_clip(img)
+    if state["tta"]:
+        x = torch.cat([x, torch.flip(x, dims=[3])])
+    feats = torch.nn.functional.normalize(state["encoder"](x).float(), dim=1)
+    with torch.no_grad():
+        return torch.softmax(state["head"](feats), dim=1).mean(dim=0)
+
 
 def predict_style(img):
     """img: RGB, uint8, (H, W, 3) numpy dizisi (preprocess() çıktısı).
     Döner: ilk 3 (stil, olasılık) listesi, olasılığa göre azalan sırada."""
-    _load()
-    import torch
-    pil = Image.fromarray(np.asarray(img, dtype=np.uint8)).convert("RGB")
-    x = _transform(pil).unsqueeze(0).to(_device)
-    with torch.no_grad():
-        probs = torch.softmax(_model(x), dim=1)[0].cpu()
+    state = _load()
+    img = np.ascontiguousarray(np.asarray(img, dtype=np.uint8))
+    probs = _clip_probs(state, img)
+    if state["resnet"] is not None:
+        r = state["resnet"](img)
+        if state["tta"]:
+            r = (r + state["resnet"](np.ascontiguousarray(img[:, ::-1]))) / 2
+        probs = (1 - state["w"]) * probs + state["w"] * r
     top_p, top_i = probs.topk(3)
-    return [(_class_names[i], float(p)) for p, i in zip(top_p.tolist(), top_i.tolist())]
+    names = state["class_names"]
+    return [(names[i], float(p)) for p, i in zip(top_p.tolist(), top_i.tolist())]
 
 
 def is_confident(styles):
