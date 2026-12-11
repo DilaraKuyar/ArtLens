@@ -13,9 +13,11 @@ from backend.main import app as fastapi_app
 from src import metadata as metadata_module
 from src import pipeline
 from src.card import make_card
+from src.style_model import UNSURE_MESSAGE
 
 SAMPLE_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "sample_metadata.csv"
 MOCK_STYLES = [("Post_Impressionism", 0.7), ("Realism", 0.2), ("Romanticism", 0.1)]
+LOW_CONF_STYLES = [("Impressionism", 0.26), ("Realism", 0.25), ("Romanticism", 0.15)]
 
 
 def _make_jpeg_bytes(height: int = 40, width: int = 60, exif_orientation: int | None = None) -> bytes:
@@ -87,7 +89,8 @@ class TestPipeline(unittest.TestCase):
         ):
             _, result = pipeline.analyze(self.small_img, use_dip=False)
 
-        self.assertEqual(set(result.keys()), {"styles", "match"})
+        self.assertEqual(set(result.keys()), {"styles", "style_confident", "match"})
+        self.assertTrue(result["style_confident"])
         self.assertEqual(
             set(result["match"].keys()),
             {"found", "id", "title", "artist", "style", "genre", "year", "similarity"},
@@ -142,6 +145,52 @@ class TestPipeline(unittest.TestCase):
         self.assertIn("metadata_error", res_missing)
         json.dumps(res_missing)
 
+    def test_low_confidence_style_sets_warning_and_preserves_predictions(self):
+        with (
+            patch.object(metadata_module, "DEFAULT_METADATA_PATH", SAMPLE_FIXTURE),
+            patch.object(pipeline, "predict_style", return_value=LOW_CONF_STYLES),
+            patch.object(pipeline, "find_match", return_value=(0, 0.90)),
+        ):
+            _, result = pipeline.analyze(self.small_img, use_dip=False)
+
+        self.assertFalse(result["style_confident"])
+        self.assertEqual(result["style_warning"], UNSURE_MESSAGE)
+        self.assertEqual(len(result["styles"]), 3)
+        self.assertEqual(result["styles"][0]["name"], "Impressionism")
+
+    def test_missing_style_model_handles_gracefully_without_fabricating(self):
+        with (
+            patch.object(
+                pipeline,
+                "predict_style",
+                side_effect=FileNotFoundError("style_resnet50.pt not found"),
+            ),
+            patch.object(pipeline, "find_match", return_value=(None, None)),
+        ):
+            _, result = pipeline.analyze(self.small_img, use_dip=False)
+
+        self.assertEqual(result["styles"], [])
+        self.assertFalse(result["style_confident"])
+        self.assertIn("style_error", result)
+        self.assertIn("style_resnet50.pt", result["style_error"])
+
+    def test_missing_matching_index_preserves_styles_and_sets_match_error(self):
+        with (
+            patch.object(pipeline, "predict_style", return_value=MOCK_STYLES),
+            patch.object(
+                pipeline,
+                "find_match",
+                side_effect=FileNotFoundError("features.npy not found"),
+            ),
+        ):
+            _, result = pipeline.analyze(self.small_img, use_dip=False)
+
+        self.assertEqual(len(result["styles"]), 3)
+        self.assertTrue(result["style_confident"])
+        self.assertFalse(result["match"]["found"])
+        self.assertIn("match_error", result)
+        self.assertIn("features.npy", result["match_error"])
+
 
 class TestCard(unittest.TestCase):
     def setUp(self):
@@ -164,6 +213,25 @@ class TestCard(unittest.TestCase):
         self.assertIn("Not found in the dataset", html_out)
         self.assertNotIn("<script>", html_out)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html_out)
+
+    def test_card_displays_low_confidence_warning_above_predictions(self):
+        html_out = make_card(None, LOW_CONF_STYLES, similarity=None)
+        warning_pos = html_out.find(UNSURE_MESSAGE)
+        pred_pos = html_out.find("Impressionism")
+        self.assertNotEqual(warning_pos, -1)
+        self.assertNotEqual(pred_pos, -1)
+        self.assertLess(warning_pos, pred_pos)
+
+    def test_card_distinguishes_unavailable_matching_from_no_match(self):
+        html_out = make_card(
+            None,
+            MOCK_STYLES,
+            similarity=None,
+            match_error="features.npy not found",
+        )
+        self.assertIn("Artwork Matching Unavailable", html_out)
+        self.assertIn("features.npy not found", html_out)
+        self.assertNotIn("Not found in the dataset", html_out)
 
 
 class TestFastAPI(unittest.TestCase):
@@ -191,7 +259,7 @@ class TestFastAPI(unittest.TestCase):
             )
         self.assertEqual(resp.status_code, 200)
         body = resp.json()
-        self.assertEqual(set(body.keys()), {"styles", "match"})
+        self.assertEqual(set(body.keys()), {"styles", "style_confident", "match"})
         self.assertTrue(body["match"]["found"])
         self.assertEqual(body["match"]["title"], "The Starry Night")
 
@@ -201,6 +269,22 @@ class TestFastAPI(unittest.TestCase):
             files={"file": ("bad.jpg", b"invalid-bytes", "image/jpeg")},
         )
         self.assertEqual(resp.status_code, 400)
+
+    def test_analyze_missing_style_model_returns_503(self):
+        with (
+            patch.object(
+                pipeline,
+                "predict_style",
+                side_effect=FileNotFoundError("style_resnet50.pt not found"),
+            ),
+            patch.object(pipeline, "find_match", return_value=(None, None)),
+        ):
+            resp = self.client.post(
+                "/api/analyze",
+                files={"file": ("artwork.jpg", _make_jpeg_bytes(40, 60), "image/jpeg")},
+            )
+        self.assertEqual(resp.status_code, 503)
+        self.assertIn("style_resnet50.pt", resp.json()["detail"])
 
 
 if __name__ == "__main__":
