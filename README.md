@@ -25,8 +25,8 @@ ArtLens/
 ├── src/
 │   ├── __init__.py
 │   ├── preprocess.py           # DIP preprocessing pipeline
-│   ├── style_model.py          # Art style classifier (currently a stub)
-│   ├── matcher.py              # Feature extraction & artwork matcher (find_match is a stub)
+│   ├── style_model.py          # ResNet50 art style classifier (14 WikiArt styles)
+│   ├── matcher.py              # ResNet50 feature-based artwork matcher
 │   ├── metadata.py             # Cached CSV metadata loader and lookup
 │   ├── pipeline.py             # Shared image decoding & analysis pipeline
 │   └── card.py                 # HTML artwork card renderer for Gradio
@@ -78,11 +78,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Add Dataset Metadata
+### 3. Add Dataset Metadata and Model Weights
 
-Download `metadata.csv` (and `splits.csv` if needed) from the team's shared Drive and place it in the local `data/` directory (`data/metadata.csv`). The `data/` directory is excluded in `.gitignore` and must not be committed to Git.
+- Download `metadata.csv` (and `splits.csv` if needed) from the team's shared Drive and place it in `data/metadata.csv`.
+- Download the trained style classifier weights `style_resnet50.pt` from `artlens/models/` on the shared Drive and place it in `models/style_resnet50.pt` (or set `ARTLENS_STYLE_MODEL`).
+- Both `data/` and `models/` are excluded in `.gitignore` and must not be committed to Git.
 
-The Gradio app will still start if `data/metadata.csv` is missing and will show a warning while preserving style predictions.
+The Gradio app will still start if `data/metadata.csv`, `models/style_resnet50.pt`, or the matching index files are missing, displaying clear warnings without fabricating results. When the top style confidence is below `0.4`, a low-confidence warning is shown above the top-3 style predictions.
 
 ### 4. Run the Gradio Application
 
@@ -124,7 +126,7 @@ python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 
 Available endpoints:
 - `GET /health` — returns `{"status": "ok"}`.
-- `POST /api/analyze` — accepts a multipart image upload under field `file`, returns HTTP `200` with `styles` and `match` JSON, or HTTP `400` if the file is not a readable image.
+- `POST /api/analyze` — accepts a multipart image upload under field `file`, returns HTTP `200` with `styles`, `style_confident`, and `match` JSON, HTTP `400` if the file is not a readable image, or HTTP `503` if style inference is unavailable (e.g., missing `models/style_resnet50.pt`).
 
 ### 2. Configure and Run the Expo App
 
@@ -141,5 +143,5 @@ npx expo start
 
 ## Current Status & Limitations
 
-- **Implemented:** Shared analysis pipeline (`src/pipeline.py`), real DIP preprocessing (`src/preprocess.py`), cached real dataset metadata lookup (`src/metadata.py`), Gradio web interface (`app.py`), optional FastAPI + Expo mobile app, and automated unit tests (23 tests passing).
-- **Current Limitations:** Art style classification (`src/style_model.py`) and artwork matching (`src/matcher.py`'s `find_match()`) currently use temporary teammate stub implementations and do **not** yet produce real recognition results. Trained model weights and the real feature matching index are pending, and `MATCH_THRESHOLD = 0.75` is a temporary value to be tuned once real matching is integrated.
+- **Implemented:** Shared analysis pipeline (`src/pipeline.py`), real DIP preprocessing (`src/preprocess.py`), real ResNet50 art style classification (`src/style_model.py` with `models/style_resnet50.pt` and low-confidence warning below `0.4`), cached real dataset metadata lookup (`src/metadata.py`), Gradio web interface (`app.py`), optional FastAPI + Expo mobile app, and automated unit tests.
+- **Current Limitations:** Full artwork matching integration (`models/features.npy` and `models/feature_ids.npy`) and tuning `MATCH_THRESHOLD = 0.75` are scheduled for Day 4. If the matching index files are not present locally, style classification continues to work and the UI clearly reports that artwork matching is unavailable.

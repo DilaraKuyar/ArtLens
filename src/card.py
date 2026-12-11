@@ -1,6 +1,7 @@
 import html
 
 from src.metadata import get_artwork_metadata
+from src.style_model import UNSURE_MESSAGE, is_confident
 
 
 def _to_percent(value: float) -> int:
@@ -14,7 +15,16 @@ def _format_style_name(name: str) -> str:
 
 def _render_styles_section(styles) -> str:
     if not styles:
-        return '<p style="opacity:0.75;margin:0;font-size:14px;">No style predictions available.</p>'
+        return '<p style="opacity:0.75;margin:0;font-size:14px;">Style predictions unavailable.</p>'
+
+    warning_html = ""
+    if not is_confident(styles):
+        safe_msg = html.escape(UNSURE_MESSAGE)
+        warning_html = (
+            f'<p style="margin:0 0 10px 0;padding:8px 10px;border-radius:8px;'
+            f'border:1px solid rgba(180,120,0,0.45);background:rgba(180,120,0,0.12);'
+            f'font-size:13px;font-weight:600;">{safe_msg}</p>'
+        )
 
     rows = []
     for item in list(styles)[:3]:
@@ -39,10 +49,17 @@ def _render_styles_section(styles) -> str:
             </div>
             """
         )
-    return "".join(rows)
+    return warning_html + "".join(rows)
 
 
-def _render_metadata_section(index, similarity=None) -> str:
+def _render_metadata_section(index, similarity=None, match_error=None) -> str:
+    if match_error is not None:
+        safe_err = html.escape(str(match_error))
+        return f"""
+        <p style="font-weight:600;margin:0 0 4px 0;font-size:15px;">Artwork Matching Unavailable</p>
+        <p style="opacity:0.75;margin:0;font-size:14px;">{safe_err}</p>
+        """
+
     if index is None:
         return """
         <p style="font-weight:600;margin:0 0 4px 0;font-size:15px;">Not found in the dataset</p>
@@ -117,10 +134,12 @@ def _render_metadata_section(index, similarity=None) -> str:
     """
 
 
-def make_card(index, styles, similarity=None) -> str:
+def make_card(index, styles, similarity=None, match_error=None) -> str:
     """Render a theme-compatible HTML card with top-3 styles and matched artwork metadata."""
     styles_html = _render_styles_section(styles)
-    metadata_html = _render_metadata_section(index, similarity=similarity)
+    metadata_html = _render_metadata_section(
+        index, similarity=similarity, match_error=match_error
+    )
 
     return f"""
     <div style="padding:16px;border-radius:12px;border:1px solid rgba(128,128,128,0.25);background:rgba(128,128,128,0.06);font-family:system-ui,-apple-system,sans-serif;line-height:1.4;">
