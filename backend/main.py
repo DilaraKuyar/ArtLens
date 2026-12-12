@@ -21,4 +21,9 @@ async def analyze_artwork(file: UploadFile = File(...)):
         )
 
     _processed_img, result = analyze(img)
+    if "style_error" in result:
+        raise HTTPException(
+            status_code=503,
+            detail=result["style_error"],
+        )
     return result

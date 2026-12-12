@@ -9,7 +9,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from src.matcher import find_match
 from src.metadata import get_artwork_metadata
 from src.preprocess import preprocess
-from src.style_model import predict_style
+from src.style_model import UNSURE_MESSAGE, is_confident, predict_style
 
 MAX_IMAGE_SIDE = 1600
 
@@ -67,20 +67,33 @@ def analyze(img: np.ndarray, use_dip: bool = True) -> tuple[np.ndarray, dict]:
 
     Returns:
         (processed_img, result) where result is a JSON-serializable dict with
-        "styles" and "match" keys (and "metadata_error" only if metadata.csv is missing).
+        "styles", "style_confident", and "match" keys, plus optional warning/error
+        fields when confidence is low or required assets/dependencies are missing.
     """
     resized_img = _downscale_if_needed(img)
     processed_img = preprocess(resized_img) if use_dip else resized_img
 
-    raw_styles = predict_style(processed_img)
-    styles = [
-        {"name": str(name), "confidence": float(confidence)}
-        for name, confidence in raw_styles
-    ]
+    styles: list[dict] = []
+    style_confident = False
+    style_error: str | None = None
+    try:
+        raw_styles = predict_style(processed_img)
+        styles = [
+            {"name": str(name), "confidence": float(confidence)}
+            for name, confidence in raw_styles
+        ]
+        style_confident = bool(is_confident(styles))
+    except (FileNotFoundError, ModuleNotFoundError) as exc:
+        style_error = str(exc)
 
-    raw_index, raw_similarity = find_match(processed_img)
     match = _empty_match()
+    match_error: str | None = None
     metadata_error: str | None = None
+    try:
+        raw_index, raw_similarity = find_match(processed_img)
+    except (FileNotFoundError, ModuleNotFoundError) as exc:
+        raw_index, raw_similarity = None, None
+        match_error = str(exc)
 
     if raw_index is not None and raw_similarity is not None:
         similarity = float(raw_similarity)
@@ -106,8 +119,15 @@ def analyze(img: np.ndarray, use_dip: bool = True) -> tuple[np.ndarray, dict]:
 
     result: dict = {
         "styles": styles,
+        "style_confident": style_confident,
         "match": match,
     }
+    if styles and not style_confident:
+        result["style_warning"] = UNSURE_MESSAGE
+    if style_error is not None:
+        result["style_error"] = style_error
+    if match_error is not None:
+        result["match_error"] = match_error
     if metadata_error is not None:
         result["metadata_error"] = metadata_error
 

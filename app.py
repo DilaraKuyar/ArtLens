@@ -1,9 +1,8 @@
 """ArtLens Gradio application entry point.
 
-Note:
-    The current teammate style classification (`src/style_model.py`) and artwork
-    matching (`src/matcher.py`) implementations are temporary stubs until the
-    trained models and feature index are ready.
+Connects DIP preprocessing (`src/preprocess.py`), ResNet50 art style
+classification (`src/style_model.py`), artwork matching (`src/matcher.py`),
+and cached dataset metadata (`src/metadata.py`) through `src/pipeline.py`.
 """
 
 import argparse
@@ -30,6 +29,10 @@ def run_analysis(img, use_dip: bool):
         (item["name"], item["confidence"]) for item in styles_list
     ]
 
+    if "style_error" in result:
+        gr.Warning(result["style_error"])
+    if "match_error" in result:
+        gr.Warning(result["match_error"])
     if "metadata_error" in result:
         gr.Warning(result["metadata_error"])
 
@@ -39,9 +42,15 @@ def run_analysis(img, use_dip: bool):
             match.get("id"),
             card_styles,
             similarity=match.get("similarity"),
+            match_error=result.get("match_error"),
         )
     else:
-        card_html = make_card(None, card_styles, similarity=None)
+        card_html = make_card(
+            None,
+            card_styles,
+            similarity=None,
+            match_error=result.get("match_error"),
+        )
 
     return processed_img, label_predictions, card_html
 
@@ -50,10 +59,8 @@ def build_app() -> gr.Blocks:
     with gr.Blocks(title="ArtLens") as demo:
         gr.Markdown(
             "# ArtLens\n"
-            "Upload or capture an artwork to run DIP preprocessing, art style prediction, "
-            "and artwork matching.\n\n"
-            "*Note: Style prediction and artwork matching currently use temporary stub "
-            "implementations until the trained models are integrated.*"
+            "Upload or capture an artwork to run DIP preprocessing, ResNet50 art style "
+            "classification, and artwork matching."
         )
 
         with gr.Row():
