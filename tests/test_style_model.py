@@ -199,5 +199,25 @@ def test_unknown_arch_raises(tmp_path, monkeypatch):
     torch.save({"arch": "transformer", "class_names": CLASSES, "state_dict": {}},
                tmp_path / "style_clip_head.pt")
     _use_dir(monkeypatch, tmp_path)
-    with pytest.raises(ValueError, match="transformer"):
+    with pytest.raises(FileNotFoundError, match="transformer"):
+        sm.predict_style(_img())
+
+
+# --- Bozuk model dosyası uygulamayı çökertmemeli ---
+
+def test_corrupt_head_file_gives_file_not_found(tmp_path, monkeypatch):
+    (tmp_path / "clip_vitl14").mkdir()
+    (tmp_path / "style_clip_head.pt").write_bytes(b"bu bir checkpoint degil")
+    _use_dir(monkeypatch, tmp_path)
+    with pytest.raises(FileNotFoundError, match="style_clip_head.pt"):
+        sm.predict_style(_img())
+
+
+def test_head_state_mismatch_gives_file_not_found(tmp_path, monkeypatch):
+    (tmp_path / "clip_vitl14").mkdir()
+    torch.save({"arch": "mlp", "class_names": CLASSES,
+                "state_dict": torch.nn.Linear(768, 14).state_dict()},   # mimariyle uyuşmuyor
+               tmp_path / "style_clip_head.pt")
+    _use_dir(monkeypatch, tmp_path)
+    with pytest.raises(FileNotFoundError, match="bozuk"):
         sm.predict_style(_img())

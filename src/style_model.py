@@ -42,6 +42,11 @@ CLIP_SIZE = 224
 _state = None   # ilk tahminde dolar: encoder, head, class_names, tta, w, resnet
 
 
+class ModelLoadError(FileNotFoundError):
+    """Model dosyası var ama okunamıyor (bozuk, yarım ya da mimariyle uyuşmuyor).
+    FileNotFoundError'dan türer: pipeline bunu da yakalar, uygulama çökmez, uyarı gösterir."""
+
+
 def _missing(path, clip_subdir=CLIP_SUBDIR):
     return FileNotFoundError(
         f"Stil modeli dosyası bulunamadı: {path}. Drive'daki artlens/models klasöründeki "
@@ -109,14 +114,19 @@ def _load():
     head_path = MODEL_DIR / HEAD_FILE
     if not head_path.exists():
         raise _missing(head_path)
-    ck = torch.load(head_path, map_location="cpu", weights_only=True)
+    try:
+        ck = torch.load(head_path, map_location="cpu", weights_only=True)
+        head = build_head(ck.get("arch"), len(ck["class_names"]), ck.get("head_config"))
+        head.load_state_dict(ck["state_dict"])
+    except Exception as exc:
+        raise ModelLoadError(
+            f"Stil modeli dosyası bozuk ya da uyumsuz: {head_path} ({type(exc).__name__}: {exc}). "
+            f"Drive'daki artlens/models/{HEAD_FILE} dosyasını yeniden indirin.") from exc
+    head.eval()
     clip_subdir = ck.get("clip_subdir", CLIP_SUBDIR)
     clip_dir = MODEL_DIR / clip_subdir
     if not clip_dir.exists():
         raise _missing(clip_dir, clip_subdir)
-    head = build_head(ck.get("arch"), len(ck["class_names"]), ck.get("head_config"))
-    head.load_state_dict(ck["state_dict"])
-    head.eval()
 
     w = float(ck.get("ensemble_resnet_weight", 0.0))
     resnet = None
@@ -130,7 +140,7 @@ def _load():
     try:
         encoder = _build_encoder(clip_dir)
     except OSError as exc:      # klasör var ama ağırlık dosyası eksik/bozuk (yarım kopya)
-        raise FileNotFoundError(
+        raise ModelLoadError(
             f"CLIP klasörü eksik ya da bozuk: {clip_dir} ({exc}). Drive'daki artlens/models/"
             f"{clip_subdir}/ klasörünü yeniden indirin.") from exc
     _state = {"encoder": encoder, "head": head,

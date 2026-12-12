@@ -299,3 +299,17 @@ class TestFastAPI(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_corrupt_style_model_reported_not_crashed(tmp_path, monkeypatch):
+    """Bozuk model dosyası sunumda isteği çökertmemeli, uyarı olarak dönmeli."""
+    from src import style_model as sm
+
+    (tmp_path / "clip_vitl14").mkdir()
+    (tmp_path / "style_clip_head.pt").write_bytes(b"bozuk")
+    monkeypatch.setattr(sm, "MODEL_DIR", tmp_path)
+    monkeypatch.setattr(sm, "_state", None)
+    monkeypatch.setattr(metadata_module, "DEFAULT_METADATA_PATH", SAMPLE_FIXTURE)
+    monkeypatch.setattr(pipeline, "find_match", lambda img: (0, 0.9))
+    _, result = pipeline.analyze(np.zeros((60, 80, 3), np.uint8))
+    assert result["styles"] == [] and "style_clip_head.pt" in result["style_error"]
