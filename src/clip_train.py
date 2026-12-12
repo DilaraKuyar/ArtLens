@@ -3,9 +3,10 @@
 notebooks/03_clip_style.ipynb bu fonksiyonları çağırır; mantık burada olduğu için
 tests/test_clip_train.py ile Colab'a gitmeden test edilir.
 
-Akış: extract_features (CLIP özellikleri, temiz / yapay foto bozulmalı / DIP'li)
--> train_head (doğrusal katman, ayar ızgarası, val top-1 ile seçim)
--> metrics / choose_threshold / keep_addon -> save_head (style_model.py'nin okuduğu format).
+Akış: extract_features (CLIP özellikleri, temiz / yapay foto bozulmalı / A4 / DIP'li)
+-> train_head (doğrusal katman, 03 notebook'u) ya da train_mlp_head (MLP, ana model)
+-> metrics / sweep_w / pick_best / choose_threshold -> save_head (style_model.py'nin okuduğu
+format). notebooks/04_model_secimi_colab.ipynb ana modeli bu fonksiyonlarla seçer.
 """
 
 import numpy as np
@@ -13,11 +14,13 @@ import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
-from src.photo_aug import KINDS, photo_distort
+from src.photo_aug import A4_MODES, KINDS, photo_distort, simulate_a4
 from src.preprocess import preprocess
+from src.style_head import LINEAR_ARCH, MLP_ARCH, MLPHead
 from src.style_model import preprocess_for_clip
 
-DISTORT_MODES = (None, "random", "cycle")
+DISTORT_MODES = (None, "random", "cycle", "a4")
+W_GRID = (0.0, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5)   # R50 ağırlığı taraması
 DIP_STEPS = ["white_balance", "clahe"]   # DIP'in renk/kontrast adımları
 RESNET_MEAN, RESNET_STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 
@@ -32,7 +35,11 @@ def load_image(path, i, distort=None, seed=0, dip=False):
     if distort not in DISTORT_MODES:
         raise ValueError(f"distort {DISTORT_MODES} içinden olmalı, gelen: {distort!r}")
     img = np.asarray(Image.open(path).convert("RGB"), dtype=np.uint8)
-    if distort is not None:
+    if distort == "a4":
+        # A4 seti: resim i'nin seed'i taban + i; çift i low_light, tek i glare_angle
+        # (fine-tune hücresinin eval_a4 düzeni: val tabanı 10000, test 20000).
+        img = simulate_a4(img, seed=seed + i, mode=A4_MODES[i % 2])
+    elif distort is not None:
         rng = _rng_for(seed, i)
         kind = KINDS[i % len(KINDS)] if distort == "cycle" else None
         img = photo_distort(img, rng, kind)
@@ -197,12 +204,18 @@ def keep_addon(base_top1, new_top1, min_gain=0.005):
     return new_top1 - base_top1 >= min_gain
 
 
-def save_head(path, head, class_names, tta, w, threshold, val_top1):
-    """style_model.py'nin okuduğu checkpoint formatında kaydeder."""
-    torch.save({"arch": "clip_vitl14_linear", "class_names": list(class_names),
-                "feature": "image_embeds", "state_dict": head.cpu().state_dict(),
-                "tta_flip": bool(tta), "ensemble_resnet_weight": float(w),
-                "threshold": float(threshold), "val_top1": float(val_top1)}, path)
+def save_head(path, head, class_names, tta, w, threshold, val_top1, arch=LINEAR_ARCH,
+              head_config=None, clip_subdir="clip_vitl14", extra=None):
+    """style_model.py'nin okuduğu checkpoint formatında kaydeder.
+    arch: "clip_vitl14_linear" ya da "mlp"; clip_subdir: models/ altındaki CLIP klasörü;
+    extra: sonuç dosyasında da görünen ek metrikler (val/test top-1 vb.)."""
+    ck = {"arch": arch, "head_config": dict(head_config or {}), "clip_subdir": clip_subdir,
+          "class_names": list(class_names), "feature": "image_embeds",
+          "state_dict": head.cpu().state_dict(), "tta_flip": bool(tta),
+          "ensemble_resnet_weight": float(w), "threshold": float(threshold),
+          "val_top1": float(val_top1)}
+    ck.update(extra or {})
+    torch.save(ck, path)
 
 
 def combine_probs(clip_p, clip_pf, res_p, res_pf, tta, w):
@@ -213,3 +226,89 @@ def combine_probs(clip_p, clip_pf, res_p, res_pf, tta, w):
         return clip
     res = (res_p + res_pf) / 2 if tta else res_p
     return (1 - w) * clip + w * res
+
+
+# --- MLP head (ana model) ---
+
+def train_mlp_head(Xtr, ytr, Xsel, ysel, hidden=768, drop=0.4, lr=5e-4, wd=0.05, ls=0.1,
+                   epochs=35, batch_size=512, seed=42, device="cuda"):
+    """MLP head'i eğitir (03 notebook'unun 14. hücresindeki kazanan ayar). Her epoch sonunda
+    seçim setinde (val bozuk) top-1 ölçülür, en iyi epoch'un ağırlıkları döner.
+    Döner: (MLPHead (CPU, eval), en iyi seçim top-1)."""
+    import copy
+
+    from torch.utils.data import TensorDataset
+
+    torch.manual_seed(seed)
+    Xtr_t = torch.from_numpy(np.asarray(Xtr, np.float32))
+    ytr_t = torch.from_numpy(np.asarray(ytr, np.int64))
+    dl = DataLoader(TensorDataset(Xtr_t, ytr_t), batch_size=batch_size, shuffle=True)
+    n_cls = int(max(ytr_t.max().item(), int(np.max(ysel)))) + 1
+    model = MLPHead(Xtr_t.shape[1], hidden, n_cls, drop, True).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
+    crit = torch.nn.CrossEntropyLoss(label_smoothing=ls)
+    ysel = np.asarray(ysel)
+    best, best_state = -1.0, None
+    for _ in range(epochs):
+        model.train()
+        for xb, yb in dl:
+            xb, yb = xb.to(device), yb.to(device)
+            opt.zero_grad()
+            crit(model(xb), yb).backward()
+            opt.step()
+        sched.step()
+        acc = float((mlp_probs(model, Xsel, device).argmax(1) == ysel).mean())
+        if acc > best:
+            best, best_state = acc, copy.deepcopy(model.state_dict())
+    model.load_state_dict(best_state)
+    return model.cpu().eval(), best
+
+
+def mlp_probs(head, X, device=None, batch_size=2048):
+    """Döner: (N, C) softmax olasılıkları (numpy). device verilmezse head'in cihazı."""
+    head.eval()
+    if device is None:
+        device = next(head.parameters()).device
+    X = np.asarray(X, np.float32)
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(X), batch_size):
+            xb = torch.from_numpy(X[i:i + batch_size]).to(device)
+            out.append(torch.softmax(head(xb), dim=-1).cpu().numpy())
+    return np.concatenate(out)
+
+
+def mlp_config(head):
+    """Checkpoint'e yazılacak head_config (style_head.build_head ile aynı anahtarlar)."""
+    return {"in_dim": head.net[0].normalized_shape[0], "hidden": head.net[1].out_features,
+            "drop": float(head.net[3].p), "l2_norm": bool(head.l2_norm)}
+
+
+def sweep_w(clip_p, res_p, y, ws=W_GRID):
+    """clip_p / res_p: {"clean", "dist", "a4"} -> (N, C) olasılık (aynı val resimleri).
+    res_p None ise sadece w=0. Döner: her w için {"w", "clean", "dist", "a4"} top-1."""
+    y = np.asarray(y)
+    rows = []
+    for w in (ws if res_p is not None else (0.0,)):
+        row = {"w": float(w)}
+        for k in ("clean", "dist", "a4"):
+            p = combine_probs(clip_p[k], None, None if res_p is None else res_p[k], None,
+                              tta=False, w=w)
+            row[k] = float((np.asarray(p).argmax(1) == y).mean())
+        rows.append(row)
+    return rows
+
+
+def pick_best(cands, min_gain=0.005):
+    """cands: {aday adı: sweep_w satırları}. Her adayda w > 0 ancak o adayın w=0 A4
+    top-1'inden en az min_gain fazlaysa geçerli (projenin eklenti kuralı). Geçerli satırlar
+    arasından en yüksek A4 top-1, eşitlikte en yüksek temiz top-1 seçilir.
+    Döner: {"name", "w", "clean", "dist", "a4"}."""
+    valid = []
+    for name, rows in cands.items():
+        base = next(r for r in rows if r["w"] == 0.0)
+        for r in rows:
+            if r["w"] == 0.0 or keep_addon(base["a4"], r["a4"], min_gain):
+                valid.append({"name": name, **r})
+    return max(valid, key=lambda r: (r["a4"], r["clean"]))

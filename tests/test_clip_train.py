@@ -173,3 +173,110 @@ def test_resnet_tensor_matches_app_transform():
     ours = ct._resnet_tensor(img)
     assert ours.shape == (3, 224, 224)
     assert torch.allclose(ours, app(Image.fromarray(img)), atol=0.05)
+
+
+# --- A4 bozulması, MLP head, w taraması, aday seçimi ---
+
+def test_a4_mode_deterministic_and_seed_based(img_paths):
+    a = ct.load_image(img_paths[0], 0, distort="a4", seed=10000)
+    b = ct.load_image(img_paths[0], 0, distort="a4", seed=10000)
+    c = ct.load_image(img_paths[0], 0, distort="a4", seed=20000)
+    assert a.shape == (224, 224, 3) and np.array_equal(a, b)
+    assert not np.array_equal(a, c)
+
+
+def test_a4_mode_matches_simulate_a4(img_paths):
+    from src.photo_aug import simulate_a4
+
+    raw = np.asarray(Image.open(img_paths[1]).convert("RGB"))
+    # idx 1 (tek) -> glare_angle, seed = taban + idx
+    assert np.array_equal(ct.load_image(img_paths[1], 1, distort="a4", seed=100),
+                          simulate_a4(raw, seed=101, mode="glare_angle"))
+    raw0 = np.asarray(Image.open(img_paths[0]).convert("RGB"))
+    assert np.array_equal(ct.load_image(img_paths[0], 0, distort="a4", seed=100),
+                          simulate_a4(raw0, seed=100, mode="low_light"))
+
+
+def test_train_mlp_head_learns_separable():
+    Xtr, ytr = _clusters(30, 0)
+    Xva, yva = _clusters(10, 1)
+    head, sel = ct.train_mlp_head(Xtr, ytr, Xva, yva, epochs=8, batch_size=64, device="cpu")
+    from src.style_head import MLPHead
+    assert isinstance(head, MLPHead) and not head.training
+    assert sel > 0.9
+    assert ct.metrics(ct.mlp_probs(head, Xva), yva)["top1"] == pytest.approx(sel)
+
+
+def test_train_mlp_head_reproducible():
+    Xtr, ytr = _clusters(10, 0)
+    h1, _ = ct.train_mlp_head(Xtr, ytr, Xtr, ytr, epochs=2, batch_size=32, device="cpu")
+    h2, _ = ct.train_mlp_head(Xtr, ytr, Xtr, ytr, epochs=2, batch_size=32, device="cpu")
+    assert np.allclose(ct.mlp_probs(h1, Xtr), ct.mlp_probs(h2, Xtr))
+
+
+def _onehot_probs(pred, n=3):
+    p = np.full((len(pred), n), 0.1)
+    p[np.arange(len(pred)), pred] = 0.8
+    return p
+
+
+def test_sweep_w_rows():
+    y = np.array([0, 1, 2, 0])
+    clip = {k: _onehot_probs(np.array([0, 1, 2, 1])) for k in ("clean", "dist", "a4")}
+    res = {k: _onehot_probs(np.array([0, 1, 2, 0])) for k in ("clean", "dist", "a4")}
+    rows = ct.sweep_w(clip, res, y, ws=(0.0, 0.5))
+    assert [r["w"] for r in rows] == [0.0, 0.5]
+    assert rows[0]["a4"] == pytest.approx(0.75)
+    assert rows[1]["a4"] >= rows[0]["a4"]
+    assert set(rows[0]) == {"w", "clean", "dist", "a4"}
+
+
+def test_sweep_w_without_resnet_only_w0():
+    y = np.array([0, 1])
+    clip = {k: _onehot_probs(np.array([0, 1])) for k in ("clean", "dist", "a4")}
+    rows = ct.sweep_w(clip, None, y)
+    assert [r["w"] for r in rows] == [0.0]
+
+
+def test_pick_best_requires_gain():
+    def rows(gain):
+        return [{"w": 0.0, "clean": 0.70, "dist": 0.65, "a4": 0.700},
+                {"w": 0.25, "clean": 0.71, "dist": 0.66, "a4": 0.700 + gain}]
+    assert ct.pick_best({"frozen_mlp": rows(0.003)})["w"] == 0.0
+    best = ct.pick_best({"frozen_mlp": rows(0.010)})
+    assert best["w"] == 0.25 and best["name"] == "frozen_mlp"
+
+
+def test_pick_best_across_candidates_and_tie_uses_clean():
+    a = [{"w": 0.0, "clean": 0.75, "dist": 0.7, "a4": 0.68}]
+    b = [{"w": 0.0, "clean": 0.76, "dist": 0.7, "a4": 0.68}]
+    c = [{"w": 0.0, "clean": 0.70, "dist": 0.7, "a4": 0.67}]
+    assert ct.pick_best({"a": a, "b": b, "c": c})["name"] == "b"
+
+
+def test_saved_mlp_head_loads_in_style_model(tmp_path, monkeypatch):
+    Xtr, ytr = _clusters(10, 0)
+    head, _ = ct.train_mlp_head(Xtr, ytr, Xtr, ytr, epochs=2, batch_size=32, device="cpu")
+    names = [f"S{i}" for i in range(14)]
+    (tmp_path / "clip_vitl14_ft").mkdir()
+    ct.save_head(tmp_path / "style_clip_head.pt", head, names, tta=False, w=0.0, threshold=0.4,
+                 val_top1=0.7, arch="mlp", head_config=ct.mlp_config(head),
+                 clip_subdir="clip_vitl14_ft", extra={"val_a4_top1": 0.66})
+    ck = torch.load(tmp_path / "style_clip_head.pt", weights_only=True)
+    assert ck["arch"] == "mlp" and ck["clip_subdir"] == "clip_vitl14_ft"
+    assert ck["val_a4_top1"] == pytest.approx(0.66)
+    monkeypatch.setattr(sm, "MODEL_DIR", tmp_path)
+    monkeypatch.setattr(sm, "_state", None)
+    monkeypatch.setattr(sm, "_build_encoder", lambda p: FakeEncoder())
+    img = np.zeros((50, 80, 3), np.uint8)
+    out = sm.predict_style(img)
+    feat = FakeEncoder()(sm.preprocess_for_clip(img)).numpy()
+    expected = ct.mlp_probs(head, feat)[0]
+    assert out[0][1] == pytest.approx(float(expected.max()), abs=1e-5)
+
+
+def test_save_head_default_is_linear(tmp_path):
+    ct.save_head(tmp_path / "h.pt", torch.nn.Linear(768, 14), ["a"] * 14, tta=False, w=0.0,
+                 threshold=0.4, val_top1=0.7)
+    ck = torch.load(tmp_path / "h.pt", weights_only=True)
+    assert ck["arch"] == "clip_vitl14_linear" and ck["clip_subdir"] == "clip_vitl14"
