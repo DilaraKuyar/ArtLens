@@ -200,8 +200,9 @@ def choose_threshold(probs, y, candidates=(0.3, 0.4, 0.5, 0.6, 0.7), target=0.80
 
 
 def keep_addon(base_top1, new_top1, min_gain=0.005):
-    """Eklenti (TTA, ensemble) ancak val top-1'i en az 0,5 puan artırıyorsa tutulur."""
-    return new_top1 - base_top1 >= min_gain
+    """Eklenti (TTA, ensemble) ancak val top-1'i en az 0,5 puan artırıyorsa tutulur.
+    (1e-9 payı: tam 0,5 puanlık kazanç ondalık hatası yüzünden elenmesin.)"""
+    return new_top1 - base_top1 >= min_gain - 1e-9
 
 
 def save_head(path, head, class_names, tta, w, threshold, val_top1, arch=LINEAR_ARCH,
@@ -312,3 +313,53 @@ def pick_best(cands, min_gain=0.005):
             if r["w"] == 0.0 or keep_addon(base["a4"], r["a4"], min_gain):
                 valid.append({"name": name, **r})
     return max(valid, key=lambda r: (r["a4"], r["clean"]))
+
+
+# --- Notebook yardımcıları (yarıda kalan çalıştırmadan sonra baştan çalıştırmak güvenli olsun) ---
+
+CLIP_WEIGHT_FILES = ("model.safetensors", "pytorch_model.bin")
+
+
+def cached_npz(path, fn):
+    """path (.npz) varsa okur; yoksa fn()'in döndürdüğü diziler sözlüğünü önce geçici dosyaya
+    yazar, sonra yerine taşır. Yazma yarıda kesilirse bozuk önbellek kalmaz."""
+    import os
+
+    path = str(path)
+    if os.path.exists(path):
+        return dict(np.load(path))
+    out = fn()
+    tmp = path[:-4] + ".tmp.npz"
+    try:
+        np.savez(tmp, **out)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    return out
+
+
+def _clip_dir_complete(d):
+    import os
+
+    return os.path.exists(os.path.join(d, "config.json")) and any(
+        os.path.exists(os.path.join(d, f)) for f in CLIP_WEIGHT_FILES)
+
+
+def copy_clip_dir(src, dst):
+    """CLIP klasörünü (save_pretrained) kopyalar. Hedef tamsa (config + ağırlık) dokunmaz ve
+    False döner; değilse önce <dst>.partial'a kopyalayıp sonra yerine koyar, True döner."""
+    import os
+    import shutil
+
+    src, dst = str(src), str(dst)
+    if _clip_dir_complete(dst):
+        return False
+    if not _clip_dir_complete(src):
+        raise FileNotFoundError(f"Kaynak CLIP klasörü eksik: {src}")
+    tmp = dst + ".partial"
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.copytree(src, tmp)
+    shutil.rmtree(dst, ignore_errors=True)
+    os.replace(tmp, dst)
+    return True

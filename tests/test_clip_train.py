@@ -280,3 +280,58 @@ def test_save_head_default_is_linear(tmp_path):
                  threshold=0.4, val_top1=0.7)
     ck = torch.load(tmp_path / "h.pt", weights_only=True)
     assert ck["arch"] == "clip_vitl14_linear" and ck["clip_subdir"] == "clip_vitl14"
+
+
+# --- Final inceleme düzeltmeleri ---
+
+def test_keep_addon_exact_half_point_with_float_error():
+    # 113/200 - 112/200 ondalık hatasıyla 0,005'in biraz altında çıkar; kural yine geçmeli
+    assert 113 / 200 - 112 / 200 < 0.005
+    assert ct.keep_addon(112 / 200, 113 / 200)
+
+
+def test_cached_npz_interrupted_write_leaves_no_file(tmp_path, monkeypatch):
+    path = tmp_path / "val_a4.npz"
+    real_savez = np.savez
+
+    def broken_savez(file, **kw):
+        with open(file, "wb") as f:
+            f.write(b"PK\x03\x04yarim")       # yarım zip
+        raise KeyboardInterrupt
+    monkeypatch.setattr(np, "savez", broken_savez)
+    with pytest.raises(KeyboardInterrupt):
+        ct.cached_npz(path, lambda: {"feat": np.zeros((2, 3))})
+    assert not path.exists()
+    monkeypatch.setattr(np, "savez", real_savez)
+    out = ct.cached_npz(path, lambda: {"feat": np.ones((2, 3))})
+    assert path.exists() and out["feat"].sum() == 6
+    again = ct.cached_npz(path, lambda: pytest.fail("önbellek okunmalıydı"))
+    assert again["feat"].sum() == 6
+
+
+def _fake_clip_dir(d, weights=True):
+    d.mkdir(parents=True)
+    (d / "config.json").write_text("{}")
+    if weights:
+        (d / "model.safetensors").write_bytes(b"w" * 10)
+
+
+def test_copy_clip_dir_recopies_when_weights_missing(tmp_path):
+    src, dst = tmp_path / "ft", tmp_path / "models" / "clip_vitl14_ft"
+    _fake_clip_dir(src)
+    _fake_clip_dir(dst, weights=False)          # yarıda kalmış eski kopya
+    assert ct.copy_clip_dir(src, dst) is True
+    assert (dst / "model.safetensors").read_bytes() == b"w" * 10
+    assert ct.copy_clip_dir(src, dst) is False  # tamsa tekrar kopyalamaz
+    assert not (tmp_path / "models" / "clip_vitl14_ft.partial").exists()
+
+
+def test_incomplete_clip_folder_gives_file_not_found(tmp_path, monkeypatch):
+    (tmp_path / "clip_vitl14").mkdir()
+    (tmp_path / "clip_vitl14" / "config.json").write_text("{}")   # ağırlık yok
+    ct.save_head(tmp_path / "style_clip_head.pt", torch.nn.Linear(768, 14), [f"S{i}" for i in range(14)],
+                 tta=False, w=0.0, threshold=0.4, val_top1=0.7)
+    monkeypatch.setattr(sm, "MODEL_DIR", tmp_path)
+    monkeypatch.setattr(sm, "_state", None)
+    with pytest.raises(FileNotFoundError, match="clip_vitl14"):
+        sm.predict_style(np.zeros((40, 40, 3), np.uint8))

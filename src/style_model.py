@@ -127,7 +127,13 @@ def _load():
         resnet = _build_resnet(resnet_path)
 
     CONFIDENCE_THRESHOLD = float(ck.get("threshold", CONFIDENCE_THRESHOLD))
-    _state = {"encoder": _build_encoder(clip_dir), "head": head,
+    try:
+        encoder = _build_encoder(clip_dir)
+    except OSError as exc:      # klasör var ama ağırlık dosyası eksik/bozuk (yarım kopya)
+        raise FileNotFoundError(
+            f"CLIP klasörü eksik ya da bozuk: {clip_dir} ({exc}). Drive'daki artlens/models/"
+            f"{clip_subdir}/ klasörünü yeniden indirin.") from exc
+    _state = {"encoder": encoder, "head": head,
               "class_names": list(ck["class_names"]), "tta": bool(ck.get("tta_flip", False)),
               "w": w, "resnet": resnet}
     return _state
