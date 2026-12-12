@@ -73,7 +73,7 @@ def build_app() -> gr.Blocks:
                 )
                 dip_checkbox = gr.Checkbox(
                     label="Apply DIP preprocessing",
-                    value=True,
+                    value=False,
                 )
                 analyze_button = gr.Button("Analyze", variant="primary")
 

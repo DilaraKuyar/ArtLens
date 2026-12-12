@@ -81,6 +81,16 @@ class TestPipeline(unittest.TestCase):
             pipeline.analyze(self.small_img, use_dip=False)
             self.assertEqual(mock_pre.call_count, 1)
 
+    def test_dip_off_by_default(self):
+        with (
+            patch.object(metadata_module, "DEFAULT_METADATA_PATH", SAMPLE_FIXTURE),
+            patch.object(pipeline, "predict_style", return_value=MOCK_STYLES),
+            patch.object(pipeline, "find_match", return_value=(0, 0.9)),
+            patch.object(pipeline, "preprocess", wraps=pipeline.preprocess) as mock_pre,
+        ):
+            pipeline.analyze(self.small_img)
+            self.assertEqual(mock_pre.call_count, 0)
+
     def test_result_structure_and_json_serialization(self):
         with (
             patch.object(metadata_module, "DEFAULT_METADATA_PATH", SAMPLE_FIXTURE),
