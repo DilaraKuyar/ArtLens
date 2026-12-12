@@ -182,6 +182,6 @@ Full numbers are in `models/style_results.md` on the shared Drive.
 ## Team
 
 - **Person 1 — Cihan Kudret Malçok:** data preparation, style classification models (ResNet, CLIP), model selection.
-- **Person 2 — Miray:** DIP preprocessing (`src/preprocess.py`).
-- **Person 3 — Dilara:** classical features, SVM baseline and artwork matching (`src/classical.py`, `src/matcher.py`).
-- **Person 4 — Buğra:** Gradio application, integration, FastAPI + mobile app.
+- **Person 2 — Miray Yıldırım:** DIP preprocessing (`src/preprocess.py`).
+- **Person 3 — Dilara Kuyar:** classical features, SVM baseline and artwork matching (`src/classical.py`, `src/matcher.py`).
+- **Person 4 — İsmail Buğra Akgün:** Gradio application, integration, FastAPI + mobile app.
