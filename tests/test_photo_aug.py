@@ -61,3 +61,46 @@ def test_input_not_modified():
     copy = img.copy()
     photo_distort(img, np.random.default_rng(5), "angle")
     assert np.array_equal(img, copy)
+
+
+# --- A4 + telefon simülasyonu (fine-tune hücresinin simulate_a4_55of10 tarifi) ---
+
+import torch  # noqa: E402
+
+from src.photo_aug import A4_MODES, simulate_a4  # noqa: E402
+
+
+@pytest.mark.parametrize("shape", [(200, 300, 3), (20, 30, 3)])
+@pytest.mark.parametrize("mode", A4_MODES)
+def test_a4_shape_dtype(shape, mode):
+    img = np.random.default_rng(0).integers(0, 256, size=shape, dtype=np.uint8)
+    out = simulate_a4(img, seed=5, mode=mode)
+    assert out.shape == (224, 224, 3) and out.dtype == np.uint8
+
+
+def test_a4_seed_deterministic():
+    img = np.random.default_rng(1).integers(0, 256, size=(120, 90, 3), dtype=np.uint8)
+    a, b = simulate_a4(img, seed=7), simulate_a4(img, seed=7)
+    c = simulate_a4(img, seed=8)
+    assert np.array_equal(a, b)
+    assert not np.array_equal(a, c)
+
+
+def test_a4_keeps_global_torch_rng():
+    img = np.zeros((64, 64, 3), np.uint8)
+    torch.manual_seed(123)
+    expected = torch.rand(3)
+    torch.manual_seed(123)
+    simulate_a4(img, seed=1)
+    assert torch.equal(torch.rand(3), expected)
+
+
+def test_a4_unknown_mode_raises():
+    with pytest.raises(ValueError, match="screen"):
+        simulate_a4(np.zeros((32, 32, 3), np.uint8), seed=0, mode="screen")
+
+
+def test_a4_input_not_modified():
+    img = np.full((50, 60, 3), 100, np.uint8)
+    simulate_a4(img, seed=3)
+    assert (img == 100).all()
