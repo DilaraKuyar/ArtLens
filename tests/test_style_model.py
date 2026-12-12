@@ -128,3 +128,76 @@ def test_real_transformers_encoder_from_local_dir(tmp_path):
     encode = sm._build_encoder(tmp_path / "clip")
     out = encode(sm.preprocess_for_clip(_img()))
     assert tuple(out.shape) == (1, 768)
+
+
+# --- MLP head ve fine-tune CLIP klasörü (clip_subdir) ---
+
+MLP_CFG = {"in_dim": 768, "hidden": 768, "drop": 0.4, "l2_norm": True}
+
+
+def _write_mlp_dir(tmp_path, clip_subdir="clip_vitl14", make_clip_dir=True, w=0.0):
+    from src.style_head import MLPHead
+
+    if make_clip_dir:
+        (tmp_path / clip_subdir).mkdir()
+    head = MLPHead(768, 768, 14, 0.4, True)
+    torch.save({"arch": "mlp", "head_config": MLP_CFG, "clip_subdir": clip_subdir,
+                "class_names": CLASSES, "state_dict": head.state_dict(), "tta_flip": False,
+                "ensemble_resnet_weight": w, "threshold": 0.4}, tmp_path / "style_clip_head.pt")
+    return head
+
+
+def _use_dir(monkeypatch, d, seen=None):
+    monkeypatch.setattr(sm, "MODEL_DIR", d)
+    monkeypatch.setattr(sm, "_state", None)
+
+    def fake_encoder(path):
+        if seen is not None:
+            seen.append(path)
+        return FakeEncoder()
+    monkeypatch.setattr(sm, "_build_encoder", fake_encoder)
+
+
+def test_mlp_checkpoint_loads_and_predicts(tmp_path, monkeypatch):
+    head = _write_mlp_dir(tmp_path)
+    _use_dir(monkeypatch, tmp_path)
+    out = sm.predict_style(_img())
+    assert len(out) == 3
+    # Uygulamanın olasılığı, head'in normalize özellikteki softmax'ı ile aynı olmalı
+    x = sm.preprocess_for_clip(_img())
+    feat = torch.nn.functional.normalize(FakeEncoder()(x), dim=1)
+    with torch.no_grad():
+        expected = torch.softmax(head.eval()(feat), 1)[0]
+    assert out[0][1] == pytest.approx(float(expected.max()), abs=1e-5)
+
+
+def test_clip_subdir_used(tmp_path, monkeypatch):
+    _write_mlp_dir(tmp_path, clip_subdir="clip_vitl14_ft")
+    seen = []
+    _use_dir(monkeypatch, tmp_path, seen)
+    sm.predict_style(_img())
+    assert seen and seen[0].name == "clip_vitl14_ft"
+
+
+def test_missing_clip_subdir_message(tmp_path, monkeypatch):
+    _write_mlp_dir(tmp_path, clip_subdir="clip_vitl14_ft", make_clip_dir=False)
+    _use_dir(monkeypatch, tmp_path)
+    with pytest.raises(FileNotFoundError, match="clip_vitl14_ft"):
+        sm.predict_style(_img())
+
+
+def test_legacy_linear_without_arch_loads(tmp_path, monkeypatch):
+    (tmp_path / "clip_vitl14").mkdir()
+    torch.save({"class_names": CLASSES, "state_dict": torch.nn.Linear(768, 14).state_dict(),
+                "threshold": 0.4}, tmp_path / "style_clip_head.pt")
+    _use_dir(monkeypatch, tmp_path)
+    assert len(sm.predict_style(_img())) == 3
+
+
+def test_unknown_arch_raises(tmp_path, monkeypatch):
+    (tmp_path / "clip_vitl14").mkdir()
+    torch.save({"arch": "transformer", "class_names": CLASSES, "state_dict": {}},
+               tmp_path / "style_clip_head.pt")
+    _use_dir(monkeypatch, tmp_path)
+    with pytest.raises(ValueError, match="transformer"):
+        sm.predict_style(_img())

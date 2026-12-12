@@ -1,12 +1,16 @@
 # src/style_model.py (Kişi 1 - Cihan Kudret Malçok)
-"""Sanat stili sınıflandırıcı: donuk CLIP ViT-L/14 görüntü kodlayıcısı + WikiArt'ın
-14 stilinde eğitilmiş doğrusal katman (notebooks/03_clip_style.ipynb).
+"""Sanat stili sınıflandırıcı: CLIP ViT-L/14 görüntü kodlayıcısı + WikiArt'ın 14 stilinde
+eğitilmiş karar katmanı (head) + isteğe bağlı eski ResNet50 ile ağırlıklı ortalama.
+Ana model notebooks/04_model_secimi_colab.ipynb ile seçilir ve kaydedilir.
 
 Model dosyaları (git'e girmez; ortak Drive'daki artlens/models klasöründen indirip
 repodaki models/ klasörüne koyun):
-    models/clip_vitl14/          CLIP ağırlıkları (save_pretrained klasörü, ~1,2 GB)
-    models/style_clip_head.pt    doğrusal katman + ayarlar (eşik, TTA, ensemble)
-    models/style_resnet50.pt     yalnızca ensemble açıksa gerekir
+    models/style_clip_head.pt    head + ayarlar (mimari, CLIP klasörü, eşik, TTA, ensemble)
+    models/<clip_subdir>/        checkpoint'in gösterdiği CLIP klasörü (save_pretrained,
+                                 ~1,2 GB): donuk model için clip_vitl14/, fine-tune
+                                 kazandıysa clip_vitl14_ft/
+    models/style_resnet50.pt     yalnızca ensemble açıksa (ensemble_resnet_weight > 0) gerekir
+Head mimarileri src/style_head.py'de: "mlp" (ana model) ya da "clip_vitl14_linear" (ilk model).
 Model internetten İNDİRİLMEZ (sunum günü internet olmasa da çalışsın diye).
 Farklı bir klasör için ARTLENS_STYLE_MODEL_DIR ortam değişkeni kullanılabilir.
 """
@@ -38,10 +42,10 @@ CLIP_SIZE = 224
 _state = None   # ilk tahminde dolar: encoder, head, class_names, tta, w, resnet
 
 
-def _missing(path):
+def _missing(path, clip_subdir=CLIP_SUBDIR):
     return FileNotFoundError(
         f"Stil modeli dosyası bulunamadı: {path}. Drive'daki artlens/models klasöründeki "
-        f"{CLIP_SUBDIR}/, {HEAD_FILE} (ve ensemble açıksa {RESNET_FILE}) dosyalarını repodaki "
+        f"{HEAD_FILE}, {clip_subdir}/ (ve ensemble açıksa {RESNET_FILE}) dosyalarını repodaki "
         "models/ klasörüne koyun.")
 
 
@@ -100,12 +104,17 @@ def _load():
         return _state
     import torch
 
-    clip_dir, head_path = MODEL_DIR / CLIP_SUBDIR, MODEL_DIR / HEAD_FILE
-    for p in (clip_dir, head_path):
-        if not p.exists():
-            raise _missing(p)
+    from src.style_head import build_head
+
+    head_path = MODEL_DIR / HEAD_FILE
+    if not head_path.exists():
+        raise _missing(head_path)
     ck = torch.load(head_path, map_location="cpu", weights_only=True)
-    head = torch.nn.Linear(768, len(ck["class_names"]))
+    clip_subdir = ck.get("clip_subdir", CLIP_SUBDIR)
+    clip_dir = MODEL_DIR / clip_subdir
+    if not clip_dir.exists():
+        raise _missing(clip_dir, clip_subdir)
+    head = build_head(ck.get("arch"), len(ck["class_names"]), ck.get("head_config"))
     head.load_state_dict(ck["state_dict"])
     head.eval()
 
