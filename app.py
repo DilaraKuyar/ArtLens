@@ -1,8 +1,8 @@
 """ArtLens Gradio application entry point.
 
-Connects DIP preprocessing (`src/preprocess.py`), ResNet50 art style
-classification (`src/style_model.py`), artwork matching (`src/matcher.py`),
-and cached dataset metadata (`src/metadata.py`) through `src/pipeline.py`.
+Connects DIP preprocessing (`src/preprocess.py`), art style classification
+(`src/style_model.py`), artwork matching (`src/matcher.py`), and cached
+dataset metadata (`src/metadata.py`) through `src/pipeline.py`.
 """
 
 import argparse
@@ -10,15 +10,34 @@ import argparse
 import gradio as gr
 
 from src.card import make_card
-from src.pipeline import analyze
+from src.pipeline import MATCH_THRESHOLD, _downscale_if_needed, analyze
+from src.preprocess import ALL_STEPS, preprocess_stages
 
 
-def run_analysis(img, use_dip: bool):
+def run_analysis(
+    img,
+    use_dip: bool,
+    dip_steps: list[str] | None = None,
+    match_threshold: float | None = None,
+):
     if img is None:
         gr.Warning("Please upload or capture an artwork image first.")
-        return None, {}, ""
+        return None, {}, "", []
 
-    processed_img, result = analyze(img, use_dip=use_dip)
+    processed_img, result = analyze(
+        img,
+        use_dip=use_dip,
+        dip_steps=dip_steps,
+        match_threshold=match_threshold,
+    )
+
+    stage_gallery = []
+    if use_dip:
+        try:
+            stages = preprocess_stages(_downscale_if_needed(img), steps=dip_steps)
+            stage_gallery = [(stage_img, name) for name, stage_img in stages]
+        except Exception:
+            stage_gallery = []
 
     styles_list = result.get("styles", [])
     label_predictions = {
@@ -52,14 +71,14 @@ def run_analysis(img, use_dip: bool):
             match_error=result.get("match_error"),
         )
 
-    return processed_img, label_predictions, card_html
+    return processed_img, label_predictions, card_html, stage_gallery
 
 
 def build_app() -> gr.Blocks:
     with gr.Blocks(title="ArtLens") as demo:
         gr.Markdown(
             "# ArtLens\n"
-            "Upload or capture an artwork to run DIP preprocessing, ResNet50 art style "
+            "Upload or capture an artwork to run DIP preprocessing, art style "
             "classification, and artwork matching."
         )
 
@@ -75,6 +94,19 @@ def build_app() -> gr.Blocks:
                     label="Apply DIP preprocessing",
                     value=True,
                 )
+                with gr.Accordion("Advanced (DIP Steps & Threshold)", open=False):
+                    dip_steps_group = gr.CheckboxGroup(
+                        choices=list(ALL_STEPS),
+                        value=list(ALL_STEPS),
+                        label="Active DIP steps",
+                    )
+                    threshold_slider = gr.Slider(
+                        minimum=0.30,
+                        maximum=0.95,
+                        step=0.01,
+                        value=MATCH_THRESHOLD,
+                        label="Match similarity threshold",
+                    )
                 analyze_button = gr.Button("Analyze", variant="primary")
 
             with gr.Column(min_width=280):
@@ -88,10 +120,17 @@ def build_app() -> gr.Blocks:
                 )
                 card_output = gr.HTML(label="Artwork Card")
 
+        with gr.Accordion("DIP Step-by-Step Stages", open=False):
+            stages_gallery = gr.Gallery(
+                label="DIP Preprocessing Stages",
+                columns=3,
+                height="auto",
+            )
+
         analyze_button.click(
             fn=run_analysis,
-            inputs=[image_input, dip_checkbox],
-            outputs=[processed_output, style_output, card_output],
+            inputs=[image_input, dip_checkbox, dip_steps_group, threshold_slider],
+            outputs=[processed_output, style_output, card_output, stages_gallery],
         )
 
     return demo

@@ -62,7 +62,12 @@ def _empty_match() -> dict:
     }
 
 
-def analyze(img: np.ndarray, use_dip: bool = True) -> tuple[np.ndarray, dict]:
+def analyze(
+    img: np.ndarray,
+    use_dip: bool = True,
+    dip_steps: list[str] | None = None,
+    match_threshold: float | None = None,
+) -> tuple[np.ndarray, dict]:
     """Run the shared analysis pipeline on an RGB uint8 NumPy image.
 
     Returns:
@@ -71,7 +76,14 @@ def analyze(img: np.ndarray, use_dip: bool = True) -> tuple[np.ndarray, dict]:
         fields when confidence is low or required assets/dependencies are missing.
     """
     resized_img = _downscale_if_needed(img)
-    processed_img = preprocess(resized_img) if use_dip else resized_img
+    if use_dip:
+        processed_img = (
+            preprocess(resized_img)
+            if dip_steps is None
+            else preprocess(resized_img, steps=dip_steps)
+        )
+    else:
+        processed_img = resized_img
 
     styles: list[dict] = []
     style_confident = False
@@ -91,13 +103,14 @@ def analyze(img: np.ndarray, use_dip: bool = True) -> tuple[np.ndarray, dict]:
     metadata_error: str | None = None
     try:
         raw_index, raw_similarity = find_match(processed_img)
-    except (FileNotFoundError, ModuleNotFoundError) as exc:
+    except (FileNotFoundError, ModuleNotFoundError, ValueError, OSError) as exc:
         raw_index, raw_similarity = None, None
         match_error = str(exc)
 
+    threshold = MATCH_THRESHOLD if match_threshold is None else float(match_threshold)
     if raw_index is not None and raw_similarity is not None:
         similarity = float(raw_similarity)
-        if similarity >= MATCH_THRESHOLD:
+        if similarity >= threshold:
             artwork_id = int(raw_index)
             try:
                 metadata = get_artwork_metadata(artwork_id)

@@ -1,6 +1,6 @@
 # ArtLens
 
-ArtLens is a university Image Processing group project for recognizing artworks from photographs. Users can upload or capture an artwork image to run digital image processing (DIP) preprocessing, view top-3 art style predictions, and look up the closest matching artwork's metadata (title, artist, style, genre, and date).
+ArtLens is a university Image Processing group project (COMP 4360, Yaşar University) for recognizing artworks from photographs. Users can upload or capture an artwork image to run digital image processing (DIP) preprocessing, view top-3 art style predictions, and look up the closest matching artwork's metadata (title, artist, style, genre, and date).
 
 ## Architecture
 
@@ -10,8 +10,8 @@ ArtLens uses a single shared Python analysis pipeline (`src/pipeline.py`) that p
 - **Shared Analysis Pipeline (`src/pipeline.py`):**
   - Decodes uploaded image bytes with Pillow and applies `ImageOps.exif_transpose` for correct phone photo EXIF orientation.
   - Downscales images so their longest side is at most `1600` pixels (`cv2.INTER_AREA`, preserving aspect ratio, never upscaling).
-  - Optionally runs DIP preprocessing (`src/preprocess.py`: painting detection, perspective correction, border trimming, glare removal, white balance, and CLAHE).
-  - Runs art style classification (`src/style_model.py`) and artwork matching (`src/matcher.py`).
+  - Optionally runs DIP preprocessing (`src/preprocess.py`: painting detection, perspective correction, border trimming, glare removal, white balance, and CLAHE). DIP is **on by default** (`analyze(img, use_dip=True)`) because real phone photos benefit strongly in both artwork matching and top-3 style accuracy; users can toggle DIP off or enable/disable individual steps in the interface.
+  - Runs art style classification (`src/style_model.py`: fine-tuned CLIP ViT-L/14 encoder + MLP head, top-3 styles) and artwork matching (`src/matcher.py`).
   - Accepts a match only when the returned index is not `None` and similarity is at least `MATCH_THRESHOLD = 0.75` *(temporary threshold to be tuned once the real matcher is ready)*.
 - **Metadata Lookup (`src/metadata.py`):** Reads `data/metadata.csv` lazily on first lookup and caches records in memory per resolved file path for fast dictionary lookups. Normalizes `idx` → `id`, `date` → `year` (e.g., `1997.0` → `"1997"`), and missing values to `None`.
 - **Optional Mobile Application (`backend/main.py` + `mobile/`):** A thin FastAPI wrapper around `src/pipeline.py` paired with an Expo React Native mobile app.
@@ -25,8 +25,14 @@ ArtLens/
 ├── src/
 │   ├── __init__.py
 │   ├── preprocess.py           # DIP preprocessing pipeline
-│   ├── style_model.py          # ResNet50 art style classifier (14 WikiArt styles)
-│   ├── matcher.py              # ResNet50 feature-based artwork matcher
+│   ├── style_model.py          # Art style classifier: CLIP ViT-L/14 + head (14 WikiArt styles)
+│   ├── style_head.py           # Classification heads (MLP and linear) shared by training and app
+│   ├── clip_train.py           # Training/evaluation helpers for the style model (used by notebooks)
+│   ├── photo_aug.py            # Synthetic phone-photo distortions and A4 print simulation
+│   ├── classical.py            # Classical HSV + LBP + GLCM features and SVM baseline
+│   ├── matcher.py              # ResNet50 feature-based artwork matcher (top-k cosine)
+│   ├── local_match.py          # SIFT / ORB + RANSAC reranking on top-50 CNN candidates
+│   ├── eval_matching.py        # Retrieval metrics (Top-1/5, MRR) and threshold tuning
 │   ├── metadata.py             # Cached CSV metadata loader and lookup
 │   ├── pipeline.py             # Shared image decoding & analysis pipeline
 │   └── card.py                 # HTML artwork card renderer for Gradio
@@ -48,11 +54,24 @@ ArtLens/
 │   ├── fixtures/
 │   │   └── sample_metadata.csv # Temporary fixture for automated unit tests
 │   ├── test_metadata.py        # Metadata & caching unit tests
-│   └── test_pipeline.py        # Pipeline, card, and FastAPI unit tests
+│   ├── test_pipeline.py        # Pipeline, card, and FastAPI unit tests
+│   ├── test_preprocess.py      # DIP preprocessing tests
+│   ├── test_classical.py       # Classical features & SVM unit tests
+│   ├── test_matcher.py         # Artwork matcher tests
+│   ├── test_local_match.py     # SIFT / ORB top-50 reranking tests
+│   ├── test_eval_matching.py   # Retrieval metrics & threshold tuning tests
+│   ├── test_style_model.py     # Style model loading/inference tests (small fake encoder)
+│   ├── test_clip_train.py      # Training, selection and A4-set helper tests
+│   └── test_photo_aug.py       # Photo distortion / A4 simulation tests
 ├── data/                       # Local dataset files (ignored by Git)
 ├── models/                     # Local model weights (ignored by Git)
-├── notebooks/                  # Training and experimentation notebooks
-└── docs/                       # Historical development logs
+├── notebooks/
+│   ├── 01_data_prep.ipynb      # Dataset preparation (14 styles x 2,038 images, split seed 42)
+│   ├── 02_train_style.ipynb    # ResNet50 / ResNet18 baselines
+│   ├── 03_clip_style.ipynb     # Frozen CLIP + linear head experiments
+│   ├── 04_model_secimi_colab.ipynb  # FINAL: model selection, saving, real-photo test (Colab)
+│   └── kisi3_*.ipynb           # Classical features, SVM and matching index (Person 3)
+└── docs/                       # Development logs, design and plan documents
 ```
 
 ## Getting Started (Main Gradio Application)
@@ -81,10 +100,18 @@ pip install -r requirements.txt
 ### 3. Add Dataset Metadata and Model Weights
 
 - Download `metadata.csv` (and `splits.csv` if needed) from the team's shared Drive and place it in `data/metadata.csv`.
-- Download the trained style classifier weights `style_resnet50.pt` from `artlens/models/` on the shared Drive and place it in `models/style_resnet50.pt` (or set `ARTLENS_STYLE_MODEL`).
+- Download the following from `artlens/models/` on the shared Drive into the repository's `models/` folder:
+
+  | File | Size | Used by |
+  |---|---|---|
+  | `style_clip_head.pt` | 2.4 MB | style model (head, settings, threshold) |
+  | `clip_vitl14_ft/` (folder: `config.json`, `model.safetensors`) | 1.2 GB | style model (fine-tuned CLIP encoder) |
+  | `features.npy`, `feature_ids.npy` | 117 MB | artwork matching index |
+
+  The style model reads `models/style_clip_head.pt`, which names the CLIP folder it needs (`clip_vitl14_ft`). Another folder can be used with the `ARTLENS_STYLE_MODEL_DIR` environment variable. The model is loaded from local files only, so the app works without an internet connection. `style_resnet50.pt` is no longer needed by the app.
 - Both `data/` and `models/` are excluded in `.gitignore` and must not be committed to Git.
 
-The Gradio app will still start if `data/metadata.csv`, `models/style_resnet50.pt`, or the matching index files are missing, displaying clear warnings without fabricating results. When the top style confidence is below `0.4`, a low-confidence warning is shown above the top-3 style predictions.
+The Gradio app will still start if `data/metadata.csv`, the style model files, or the matching index files are missing or damaged, displaying clear warnings without fabricating results. When the top style confidence is below `0.4`, a low-confidence warning is shown above the top-3 style predictions.
 
 ### 4. Run the Gradio Application
 
@@ -102,17 +129,18 @@ To test from a phone browser, launch with `--share`:
 python app.py --share
 ```
 
-In the interface, use the **"Apply DIP preprocessing"** checkbox (enabled by default) to compare results with and without the DIP preprocessing pipeline.
+In the interface, the **"Apply DIP preprocessing"** checkbox is on by default (with an expandable **"DIP Steps (Advanced)"** panel to toggle each step individually). Uncheck it and press **Analyze** again to compare results without DIP.
 
 ## Running Automated Tests
 
 From the repository root with `.venv` activated:
 
 ```bash
-python -m unittest discover -s tests -t . -v
+pip install pytest
+python -m pytest -q
 ```
 
-Tests use fixtures in `tests/fixtures/` and patched stubs, so they do not depend on local `data/metadata.csv` or trained model weights.
+Tests use fixtures in `tests/fixtures/`, small fake models and patched stubs, so they do not depend on local `data/metadata.csv` or trained model weights (127 tests).
 
 ## Optional Mobile Application (FastAPI + Expo)
 
@@ -126,7 +154,7 @@ python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 
 Available endpoints:
 - `GET /health` — returns `{"status": "ok"}`.
-- `POST /api/analyze` — accepts a multipart image upload under field `file`, returns HTTP `200` with `styles`, `style_confident`, and `match` JSON, HTTP `400` if the file is not a readable image, or HTTP `503` if style inference is unavailable (e.g., missing `models/style_resnet50.pt`).
+- `POST /api/analyze` — accepts a multipart image upload under field `file`, returns HTTP `200` with `styles`, `style_confident`, and `match` JSON, HTTP `400` if the file is not a readable image, or HTTP `503` if style inference is unavailable (e.g., missing or damaged style model files in `models/`).
 
 ### 2. Configure and Run the Expo App
 
@@ -141,7 +169,25 @@ npx expo start
 
 3. Scan the QR code with Expo Go on your phone.
 
+## Style Model and Results
+
+The style model was chosen in `notebooks/04_model_secimi_colab.ipynb`. Three candidates were compared on the same validation images (clean, generic photo distortions, and simulated A4 phone photographs): frozen CLIP + MLP head, fine-tuned CLIP + MLP head, and both combined with the earlier ResNet50. The winner was picked by validation accuracy on simulated A4 photographs; the test split was evaluated once afterwards.
+
+- **Final model:** CLIP ViT-L/14 with its last two transformer blocks fine-tuned, plus an MLP head (LayerNorm → Linear 768 → GELU → Dropout 0.4 → Linear 14). No ResNet50 ensemble. Confidence threshold 0.4. About 0.4 s per prediction on CPU.
+- **Test split (4,280 images), top-1 / top-3:** clean 0.761 / 0.946 · generic distortions 0.721 / 0.930 · simulated A4 photos 0.684 / 0.917. (Earlier ResNet50: 0.630 / 0.869 on clean images.)
+- **Real phone photos of A4 prints (45 photos, 34 artworks):** DIP off top-1 0.51 / top-3 0.73 · DIP on top-1 0.53 / top-3 0.89.
+- **Artwork matching on the same photos (top-1):** 0.56 with DIP, 0.09 without DIP.
+
+Full numbers are in `models/style_results.md` on the shared Drive.
+
 ## Current Status & Limitations
 
-- **Implemented:** Shared analysis pipeline (`src/pipeline.py`), real DIP preprocessing (`src/preprocess.py`), real ResNet50 art style classification (`src/style_model.py` with `models/style_resnet50.pt` and low-confidence warning below `0.4`), cached real dataset metadata lookup (`src/metadata.py`), Gradio web interface (`app.py`), optional FastAPI + Expo mobile app, and automated unit tests.
-- **Current Limitations:** Full artwork matching integration (`models/features.npy` and `models/feature_ids.npy`) and tuning `MATCH_THRESHOLD = 0.75` are scheduled for Day 4. If the matching index files are not present locally, style classification continues to work and the UI clearly reports that artwork matching is unavailable.
+- **Implemented:** Shared analysis pipeline (`src/pipeline.py`), DIP preprocessing (`src/preprocess.py`, on by default with per-step toggles), fine-tuned CLIP art style classification (`src/style_model.py`) with a low-confidence warning below `0.4`, classical HSV+LBP+GLCM SVM baseline (`src/classical.py`), ResNet50 feature-based artwork matching (`src/matcher.py`), SIFT/ORB top-50 verification (`src/local_match.py`), threshold tuning utilities (`src/eval_matching.py`), cached dataset metadata lookup (`src/metadata.py`), Gradio web interface (`app.py`), optional FastAPI + Expo mobile app, report skeleton (`docs/report_skeleton.md`), and automated unit tests.
+- **Limitations:** On real phone photographs style accuracy (top-1 ≈ 0.5) is clearly lower than on simulated photographs (0.68); the A4 simulation does not capture everything a real camera adds. Artwork matching depends strongly on DIP (perspective correction and cropping), so DIP should be switched on when the matching card matters. `MATCH_THRESHOLD = 0.75` is a provisional value.
+
+## Team
+
+- **Person 1 — Cihan Kudret Malçok:** data preparation, style classification models (ResNet, CLIP), model selection.
+- **Person 2 — Miray Yıldırım:** DIP preprocessing (`src/preprocess.py`).
+- **Person 3 — Dilara Kuyar:** classical features, SVM baseline and artwork matching (`src/classical.py`, `src/matcher.py`).
+- **Person 4 — İsmail Buğra Akgün:** Gradio application, integration, FastAPI + mobile app.

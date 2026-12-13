@@ -128,12 +128,44 @@ def train_classical_svm(X_train, y_train, C=10.0, gamma="scale", random_state=42
     return model
 
 
+def _compute_topk_accuracy(model, X_eval, y_eval, k=3):
+    """Çok sınıflı SVM (decision_function veya predict_proba) için Top-k doğruluğu hesaplar."""
+    y_arr = np.asarray(y_eval)
+    if len(y_arr) == 0:
+        return 0.0
+
+    classes = getattr(model, "classes_", None)
+    if classes is None:
+        return float(accuracy_score(y_arr, model.predict(X_eval)))
+
+    classes = np.asarray(classes)
+    if len(classes) <= k:
+        # Tüm sınıflar zaten ilk k içine girer; sadece sınıflarda bulunan etiketler doğru sayılır
+        return float(np.mean(np.isin(y_arr, classes)))
+
+    if hasattr(model, "decision_function"):
+        scores = np.asarray(model.decision_function(X_eval))
+    elif hasattr(model, "predict_proba"):
+        scores = np.asarray(model.predict_proba(X_eval))
+    else:
+        return float(accuracy_score(y_arr, model.predict(X_eval)))
+
+    if scores.ndim != 2 or scores.shape[1] != len(classes):
+        return float(accuracy_score(y_arr, model.predict(X_eval)))
+
+    top_idx = np.argsort(scores, axis=1)[:, -k:]
+    top_labels = classes[top_idx]
+    hits = np.any(top_labels == y_arr[:, None], axis=1)
+    return float(np.mean(hits))
+
+
 def evaluate_classical_svm(model, X_eval, y_eval):
-    """Eğitilmiş SVM modelini değerlendirir; doğruluk, macro/weighted F1 ve rapor döner."""
+    """Eğitilmiş SVM modelini değerlendirir; Top-1, Top-3, macro/weighted F1 ve rapor döner."""
     preds = model.predict(X_eval)
     labels = sorted(set(y_eval) | set(preds))
     return {
         "accuracy": float(accuracy_score(y_eval, preds)),
+        "top3_accuracy": _compute_topk_accuracy(model, X_eval, y_eval, k=3),
         "macro_f1": float(f1_score(y_eval, preds, average="macro", zero_division=0)),
         "weighted_f1": float(f1_score(y_eval, preds, average="weighted", zero_division=0)),
         "labels": labels,

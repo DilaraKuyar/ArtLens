@@ -1,0 +1,6 @@
+filename,idx,style,in_dataset,source,condition,taken_by
+dilara_01.jpg,1234,Impressionism,true,print_a4,normal,dilara
+dilara_02.jpg,5678,Baroque,true,screen,glare,dilara
+dilara_03.jpg,9012,Romanticism,true,book,angle,dilara
+dilara_29.jpg,,Impressionism,false,print_a4,normal,dilara
+dilara_30.jpg,,,false,book,low_light,dilara
