@@ -81,6 +81,16 @@ class TestPipeline(unittest.TestCase):
             pipeline.analyze(self.small_img, use_dip=False)
             self.assertEqual(mock_pre.call_count, 1)
 
+    def test_dip_off_by_default(self):
+        with (
+            patch.object(metadata_module, "DEFAULT_METADATA_PATH", SAMPLE_FIXTURE),
+            patch.object(pipeline, "predict_style", return_value=MOCK_STYLES),
+            patch.object(pipeline, "find_match", return_value=(0, 0.9)),
+            patch.object(pipeline, "preprocess", wraps=pipeline.preprocess) as mock_pre,
+        ):
+            pipeline.analyze(self.small_img)
+            self.assertEqual(mock_pre.call_count, 0)
+
     def test_result_structure_and_json_serialization(self):
         with (
             patch.object(metadata_module, "DEFAULT_METADATA_PATH", SAMPLE_FIXTURE),
@@ -289,3 +299,17 @@ class TestFastAPI(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_corrupt_style_model_reported_not_crashed(tmp_path, monkeypatch):
+    """Bozuk model dosyası sunumda isteği çökertmemeli, uyarı olarak dönmeli."""
+    from src import style_model as sm
+
+    (tmp_path / "clip_vitl14").mkdir()
+    (tmp_path / "style_clip_head.pt").write_bytes(b"bozuk")
+    monkeypatch.setattr(sm, "MODEL_DIR", tmp_path)
+    monkeypatch.setattr(sm, "_state", None)
+    monkeypatch.setattr(metadata_module, "DEFAULT_METADATA_PATH", SAMPLE_FIXTURE)
+    monkeypatch.setattr(pipeline, "find_match", lambda img: (0, 0.9))
+    _, result = pipeline.analyze(np.zeros((60, 80, 3), np.uint8))
+    assert result["styles"] == [] and "style_clip_head.pt" in result["style_error"]

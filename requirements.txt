@@ -14,3 +14,4 @@ tqdm
 datasets
 torch
 torchvision
+transformers

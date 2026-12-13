@@ -62,7 +62,7 @@ def _empty_match() -> dict:
     }
 
 
-def analyze(img: np.ndarray, use_dip: bool = True) -> tuple[np.ndarray, dict]:
+def analyze(img: np.ndarray, use_dip: bool = False) -> tuple[np.ndarray, dict]:
     """Run the shared analysis pipeline on an RGB uint8 NumPy image.
 
     Returns:
