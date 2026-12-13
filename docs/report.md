@@ -174,12 +174,21 @@ Combining color and complementary micro/macro texture descriptors improves Macro
 | `low_light` | 60 | 0.600 | 0.600 | 0.650 |
 
 ### 6.2 Qualitative Results
-Include the following generated figures with captions and source citations in the final PDF export:
+The figures below visualize the quantitative and qualitative behavior of ArtLens across classification, two-stage retrieval, open-set thresholding, and failure cases:
+
 - **Figure 1 (`tools/show_steps.py` output):** Step-by-step DIP transformation on tilted, glared smartphone photographs (`original → detect → perspective → glare → white_balance → clahe`).
-- **Figure 2 (`models/svm_confusion_matrix.png`, `models/confusion_resnet18.png`, ResNet50/CLIP confusion matrices):** Class-wise confusion patterns across the 14 WikiArt movements.
-- **Figure 3 (Gradio screenshot):** End-to-end live demo showing (a) high-confidence matched painting with metadata card, and (b) out-of-dataset painting gracefully falling back to style predictions only.
-- **Figure 4 (`models/matching_comparison.png` & `models/threshold_tuning.png`):** CNN vs. SIFT/ORB bar chart and in-dataset vs. out-of-dataset score distribution histograms.
-- **Figure 5 (`models/error_gallery.png`):** Failure-case gallery highlighting severe perspective/glare failures and stylistically adjacent confusions.
+
+![Figure 2: Classical SVM (HSV+LBP+GLCM, C=5.0) 14-style test confusion matrix](../pictures_report/svm_confusion_matrix.png)
+*Figure 2: Row-normalized confusion matrix for the classical RBF-SVM baseline across the 14 balanced WikiArt styles (`n = 4,280`, Test Top-1: 31.4%, Top-3: 59.2%, Macro-F1: 0.310). Source: Generated from `notebooks/kisi3_gun2_svm.ipynb`.*
+
+![Figure 3: Artwork matching comparison — ResNet50 CNN vs. CNN Top-50 + SIFT vs. CNN Top-50 + ORB](../pictures_report/matching_comparison.png)
+*Figure 3: Artwork retrieval Top-1 and Top-5 accuracy on 43 real DIP-processed smartphone A4 photographs comparing ResNet50 cosine only (55.8% / 60.5%), ResNet50 Top-50 + ORB (83.7% / 86.0%), and ResNet50 Top-50 + SIFT (86.0% / 86.0%). Source: Generated from `notebooks/kisi3_gun4_sift_orb.ipynb`.*
+
+![Figure 4: Open-set similarity score distribution and threshold sweep](../pictures_report/threshold_tuning.png)
+*Figure 4: In-dataset (`n = 43` real A4 photos) vs. out-of-dataset (`n = 40` non-indexed WikiArt artworks) cosine similarity distribution and Precision / Recall / F1 / OOD FPR sweep yielding `MATCH_THRESHOLD = 0.80` (OOD FPR = 5.0%). Source: Generated from `notebooks/kisi3_gun5_eval_threshold.ipynb`.*
+
+![Figure 5: Error gallery across degradation conditions](../pictures_report/error_gallery.png)
+*Figure 5: Representative failure cases across `normal`, `angle`, `blur`, `low_light`, `glare`, and `screen` degradations showing true vs. predicted styles and artwork indices. Source: Generated from `notebooks/kisi3_gun5_eval_threshold.ipynb`.*
 
 ### 6.3 Discussion
 1. **Classical vs. Deep Representations:** Classical color and texture features achieve 31.4% top-1 accuracy (4.4× above the 7.1% random baseline for 14 classes), confirming that palette and brushstroke texture carry real stylistic signal. However, semantic composition, brushwork geometry, and historical motifs require deep hierarchical representations (60.5%–76.1%).

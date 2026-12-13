@@ -40,3 +40,7 @@ Thumbs.db
 !/mobile/assets/**/*.png
 !/mobile/assets/**/*.jpg
 !/mobile/assets/**/*.jpeg
+
+# Report figures
+!/pictures_report/*.png
+
