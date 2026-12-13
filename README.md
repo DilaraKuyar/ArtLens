@@ -12,7 +12,7 @@ ArtLens uses a single shared Python analysis pipeline (`src/pipeline.py`) that p
   - Downscales images so their longest side is at most `1600` pixels (`cv2.INTER_AREA`, preserving aspect ratio, never upscaling).
   - Optionally runs DIP preprocessing (`src/preprocess.py`: painting detection, perspective correction, border trimming, glare removal, white balance, and CLAHE). DIP is **on by default** (`analyze(img, use_dip=True)`) because real phone photos benefit strongly in both artwork matching and top-3 style accuracy; users can toggle DIP off or enable/disable individual steps in the interface.
   - Runs art style classification (`src/style_model.py`: fine-tuned CLIP ViT-L/14 encoder + MLP head, top-3 styles) and artwork matching (`src/matcher.py`).
-  - Accepts a match only when the returned index is not `None` and similarity is at least `MATCH_THRESHOLD = 0.75` *(temporary threshold to be tuned once the real matcher is ready)*.
+  - Accepts a match only when the returned index is not `None` and similarity is at least `MATCH_THRESHOLD = 0.80` *(calibrated on 43 real A4 photos vs. 40 out-of-dataset images: OOD FPR = 5.0%, precision = 77.8%)*.
 - **Metadata Lookup (`src/metadata.py`):** Reads `data/metadata.csv` lazily on first lookup and caches records in memory per resolved file path for fast dictionary lookups. Normalizes `idx` → `id`, `date` → `year` (e.g., `1997.0` → `"1997"`), and missing values to `None`.
 - **Optional Mobile Application (`backend/main.py` + `mobile/`):** A thin FastAPI wrapper around `src/pipeline.py` paired with an Expo React Native mobile app.
 
@@ -176,14 +176,15 @@ The style model was chosen in `notebooks/04_model_secimi_colab.ipynb`. Three can
 - **Final model:** CLIP ViT-L/14 with its last two transformer blocks fine-tuned, plus an MLP head (LayerNorm → Linear 768 → GELU → Dropout 0.4 → Linear 14). No ResNet50 ensemble. Confidence threshold 0.4. About 0.4 s per prediction on CPU.
 - **Test split (4,280 images), top-1 / top-3:** clean 0.761 / 0.946 · generic distortions 0.721 / 0.930 · simulated A4 photos 0.684 / 0.917. (Earlier ResNet50: 0.630 / 0.869 on clean images.)
 - **Real phone photos of A4 prints (45 photos, 34 artworks):** DIP off top-1 0.51 / top-3 0.73 · DIP on top-1 0.53 / top-3 0.89.
-- **Artwork matching on the same photos (top-1):** 0.56 with DIP, 0.09 without DIP.
+- **Artwork matching on the same photos (43 indexed A4 photos, top-1 / top-5):** ResNet50 cosine only `0.093 / 0.163` (DIP off) → `0.558 / 0.605` (DIP on); adding SIFT + RANSAC on top-50 CNN candidates reaches **`0.860 / 0.860`** (ORB: `0.837 / 0.860`).
+- **Out-of-dataset threshold calibration (43 in-dataset vs. 40 OOD):** CNN cosine `ROC-AUC = 0.624` (`MATCH_THRESHOLD = 0.80` → OOD FPR `5.0%`); SIFT RANSAC inliers `ROC-AUC = 0.969` (`min_inliers = 15` → Precision `97.3%`, Recall `83.7%`, F1 `0.900`, OOD FPR `2.5%`).
 
 Full numbers are in `models/style_results.md` on the shared Drive.
 
 ## Current Status & Limitations
 
 - **Implemented:** Shared analysis pipeline (`src/pipeline.py`), DIP preprocessing (`src/preprocess.py`, on by default with per-step toggles), fine-tuned CLIP art style classification (`src/style_model.py`) with a low-confidence warning below `0.4`, classical HSV+LBP+GLCM SVM baseline (`src/classical.py`), ResNet50 feature-based artwork matching (`src/matcher.py`), SIFT/ORB top-50 verification (`src/local_match.py`), threshold tuning utilities (`src/eval_matching.py`), cached dataset metadata lookup (`src/metadata.py`), Gradio web interface (`app.py`), optional FastAPI + Expo mobile app, report skeleton (`docs/report_skeleton.md`), and automated unit tests.
-- **Limitations:** On real phone photographs style accuracy (top-1 ≈ 0.5) is clearly lower than on simulated photographs (0.68); the A4 simulation does not capture everything a real camera adds. Artwork matching depends strongly on DIP (perspective correction and cropping), so DIP should be switched on when the matching card matters. `MATCH_THRESHOLD = 0.75` is a provisional value.
+- **Limitations:** On real phone photographs style accuracy (top-1 ≈ 0.53) is clearly lower than on simulated photographs (0.68); the A4 simulation does not capture everything a real camera adds. Artwork matching depends strongly on DIP (especially perspective correction), so DIP is enabled by default. CNN cosine thresholding alone (`MATCH_THRESHOLD = 0.80`) has lower recall than SIFT RANSAC verification (`min_inliers = 15`, F1 `0.900`).
 
 ## Team
 

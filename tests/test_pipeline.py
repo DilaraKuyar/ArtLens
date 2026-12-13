@@ -123,11 +123,11 @@ class TestPipeline(unittest.TestCase):
                 _, res_above = pipeline.analyze(self.small_img, use_dip=False)
             self.assertTrue(res_above["match"]["found"])
 
-            with patch.object(pipeline, "find_match", return_value=(0, 0.75)):
+            with patch.object(pipeline, "find_match", return_value=(0, 0.80)):
                 _, res_equal = pipeline.analyze(self.small_img, use_dip=False)
             self.assertTrue(res_equal["match"]["found"])
 
-            with patch.object(pipeline, "find_match", return_value=(0, 0.74)):
+            with patch.object(pipeline, "find_match", return_value=(0, 0.79)):
                 _, res_below = pipeline.analyze(self.small_img, use_dip=False)
             self.assertFalse(res_below["match"]["found"])
             self.assertEqual(len(res_below["styles"]), 3)

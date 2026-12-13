@@ -83,16 +83,23 @@ Fonksiyonlar arasında tüm görüntüler `RGB, uint8, (H, W, 3)` biçiminde dol
 
 *(SVM özellik grubu ablatifi — Test Macro-F1: Sadece HSV `0.203`, Sadece LBP `0.222`, Sadece GLCM `0.181`, Birleşik `0.310`.)*
 
-#### Tablo 2 — Tablo Eşleştirme Karşılaştırması (`notebooks/kisi3_gun4_sift_orb.ipynb` çıktılarıyla doldurulacak)
-| Yöntem | Simüle Top-1 | Simüle Top-5 | Gerçek Foto (DIP Açık) Top-1 | Gerçek Foto (DIP Açık) Top-5 | Ort. Süre (ms) |
-|---|---:|---:|---:|---:|---:|
-| CNN (ResNet50 cosine) | 0.975 | 0.995 | *(0.56 — 45 foto)* | *(doldurulacak)* | *(doldurulacak)* |
-| CNN Top-50 + SIFT (RANSAC) | *(doldurulacak)* | *(doldurulacak)* | *(doldurulacak)* | *(doldurulacak)* | *(doldurulacak)* |
-| CNN Top-50 + ORB (RANSAC) | *(doldurulacak)* | *(doldurulacak)* | *(doldurulacak)* | *(doldurulacak)* | *(doldurulacak)* |
+#### Tablo 2 — Tablo Eşleştirme Karşılaştırması (`notebooks/kisi3_gun4_sift_orb.ipynb` çıktıları)
+| Yöntem | Simüle Top-1 (`n=150`) | Simüle Top-5 (`n=150`) | Gerçek A4 DIP Kapalı Top-1 (`n=43`) | Gerçek A4 DIP Açık Top-1 (`n=43`) | Gerçek A4 DIP Açık Top-5 (`n=43`) | Ort. Süre (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| CNN (ResNet50 cosine) | 0.973 | 0.980 | 0.093 | 0.558 | 0.605 | 999 |
+| CNN Top-50 + ORB (RANSAC) | 0.980 | 0.987 | 0.326 | 0.837 | 0.860 | 2374 |
+| **CNN Top-50 + SIFT (RANSAC)** | **0.980** | **0.987** | **0.326** | **0.860** | **0.860** | **3373** |
 
-#### Tablo 3 — DIP Ablation ve Eşik Ayarı (`notebooks/kisi3_gun5_eval_threshold.ipynb` çıktılarıyla doldurulacak)
-- DIP kapalı vs açık (ve her adım tek tek kapalı) stil Top-1/Top-3 ve eşleştirme Top-1/Top-5.
-- Veri seti içi vs veri seti dışı (OOD) skor dağılımı, ROC-AUC, seçilen `MATCH_THRESHOLD` ve `min_inliers` değerlerinde Precision / Recall / F1 / OOD FPR.
+#### Tablo 3 — DIP Ablation, Dayanıklılık ve Eşik Ayarı (`notebooks/kisi3_gun5_eval_threshold.ipynb` çıktıları)
+- **DIP Ablation (`n=43` gerçek A4 foto):**
+  - DIP kapalı: CNN Top-1 `0.093`, SIFT Top-1 `0.326`, Stil Top-3 `0.721`.
+  - **Tümü açık:** CNN Top-1 `0.558`, SIFT Top-1 `0.860`, Stil Top-1 `0.535`, Stil Top-3 `0.884`.
+  - `perspective` kapalı: CNN Top-1 `0.163`, SIFT Top-1 `0.419`, Stil Top-3 `0.744` (en kritik adım).
+  - `clahe` kapalı: CNN Top-1 `0.605`, Stil Top-1 `0.581`, ama SIFT Top-1 `0.814`'e düşüyor (`clahe` SIFT anahtar noktalarına +4.6 puan kazandırıyor).
+- **Eşik Ayarı (`n_in=43` gerçek A4 vs `n_out=40` veri seti dışı):**
+  - CNN cosine: `ROC-AUC = 0.624`, **`MATCH_THRESHOLD = 0.80`** → Precision `0.778`, OOD FPR `0.050` (yanlış tablo `0`).
+  - **SIFT RANSAC:** **`ROC-AUC = 0.969`**, **`min_inliers = 15`** → Precision `0.973`, Recall `0.837`, F1 `0.900`, OOD FPR `0.025` (40 OOD'de yalnızca 1 yanlış).
+- **Dayanıklılık (`n=60` / koşul, CNN Match Top-1):** `normal 0.817`, `angle 0.800`, `glare 0.717`, `blur 0.700`, `screen 0.683`, `low_light 0.600`.
 
 ### 6.2 Qualitative Results *(Yazan: Kişi 2)*
 - DIP öncesi / sonrası adım adım görseller (`tools/show_steps.py`).

@@ -13,9 +13,10 @@ from src.style_model import UNSURE_MESSAGE, is_confident, predict_style
 
 MAX_IMAGE_SIDE = 1600
 
-# Temporary similarity threshold for accepting an artwork match.
-# Will be tuned once the real feature-based matcher is ready.
-MATCH_THRESHOLD = 0.75
+# Calibrated similarity threshold for accepting a CNN artwork match
+# (tuned on 43 real A4 photos vs 40 out-of-dataset images in kisi3_gun5_eval_threshold.ipynb:
+# OOD FPR = 5.0%, precision = 77.8%, 0 wrong-in-dataset matches).
+MATCH_THRESHOLD = 0.80
 
 
 def decode_image(image_bytes: bytes) -> np.ndarray | None:

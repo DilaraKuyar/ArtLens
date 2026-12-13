@@ -76,27 +76,31 @@
 
 ## Slide 7 — Artwork Matching: ResNet50 Index + SIFT/ORB Top-50
 - **Why two stages?** Matching SIFT/ORB directly against 28.5k–100k paintings is far too slow.
-- **Stage 1 (`src/matcher.py`):** Untuned ImageNet ResNet50 (2048-D `avgpool`, L2-normalized, stored as `float16` → 117 MB) + chunked NumPy `float32` cosine search → **Top-50 candidates in milliseconds** (Simulated test: **97.5% Top-1 / 99.5% Top-5**).
-- **Stage 2 (`src/local_match.py`):** **SIFT** (`NORM_L2`, Lowe ratio 0.75) & **ORB** (`NORM_HAMMING`, ratio 0.80) + **RANSAC homography inliers** over only those 50 candidates.
+- **Stage 1 (`src/matcher.py`):** Untuned ImageNet ResNet50 (2048-D `avgpool`, L2-normalized, stored as `float16` → 117 MB) + chunked NumPy `float32` cosine search → **Top-50 candidates** (Simulated: **97.3% Top-1 / 98.0% Top-5**; Real A4 DIP On: **55.8% Top-1 / 60.5% Top-5**).
+- **Stage 2 (`src/local_match.py`):** **SIFT** (`NORM_L2`, Lowe ratio 0.75) & **ORB** (`NORM_HAMMING`, ratio 0.80) + **RANSAC homography inliers** over only those 50 candidates:
+  - **CNN Top-50 + SIFT:** Real A4 DIP On **86.0% Top-1 / 86.0% Top-5** (+30.2 pts over CNN alone; 127.2 avg inliers, 3.37 s)
+  - **CNN Top-50 + ORB:** Real A4 DIP On **83.7% Top-1 / 86.0% Top-5** (30% faster: 2.37 s, 94.7 avg inliers)
 - **Visual:** Embed `models/matching_comparison.png` (CNN vs. CNN+SIFT vs. CNN+ORB).
 
 ---
 
 ## Slide 8 — Open-Set Threshold Calibration (`src/eval_matching.py`)
-- **Problem:** What happens if the user photographs a painting NOT in our dataset?
-- **Method:** Compare similarity scores on in-dataset photos vs. out-of-dataset (OOD) images (`notebooks/kisi3_gun5_eval_threshold.ipynb`).
-- **Metrics:** Sweep `MATCH_THRESHOLD` & SIFT `min_inliers` for Precision, Recall, F1, ROC-AUC, and **OOD False Positive Rate ≤ 5%**.
+- **Problem:** Rejecting paintings NOT in our dataset without showing a wrong artwork card (`43` real A4 in-dataset vs. `40` out-of-dataset artworks).
+- **ResNet50 Cosine (`MATCH_THRESHOLD = 0.80`):** `ROC-AUC = 0.624` (in-dataset median `0.729` vs. OOD `0.673`) → Precision **77.8%**, OOD FPR **5.0%**, 0 wrong-in-dataset cards.
+- **SIFT RANSAC (`min_inliers = 15`):** **`ROC-AUC = 0.969`** (in-dataset median **`144`** inliers vs. OOD **`5`** inliers) → **Precision 97.3% · Recall 83.7% · F1 0.900 · OOD FPR 2.5%** (only 1/40 false positives!).
 - **Visual:** Embed `models/threshold_tuning.png` (score histograms + Precision/Recall/FPR curves).
 
 ---
 
-## Slide 9 — Real-Photo Evaluation: The Impact of DIP
-- **45 Real Smartphone Photos of A4 Prints (34 Artworks):**
-  - **Artwork Matching Top-1:** `9%` (DIP Off) → **`56%`** (DIP On) — **6.2× improvement!**
-  - **Style Prediction Top-3:** `73%` (DIP Off) → **`89%`** (DIP On) — **+16 points!**
-  - **Style Prediction Top-1:** `51%` (DIP Off) → **`53%`** (DIP On)
-- **Key Takeaway:** Perspective rectification and border trimming make DIP indispensable for real camera photos → **DIP enabled by default** in ArtLens.
-- **Visual:** Embed DIP per-step ablation table & condition robustness table (`normal`, `angle`, `blur`, `low_light`, `glare`).
+## Slide 9 — Real-Photo Evaluation: DIP Ablation & Robustness
+- **43 Indexed Real Smartphone A4 Photos:**
+  - **CNN Matching Top-1:** `9.3%` (DIP Off) → **`55.8%`** (DIP On) — **6.0× improvement!**
+  - **CNN Top-50 + SIFT Top-1:** `32.6%` (DIP Off) → **`86.0%`** (DIP On) — **9.2× total gain!**
+  - **Style Prediction Top-3:** `72.1%` (DIP Off) → **`88.4%`** (DIP On) — **+16.3 points!**
+- **Per-Step Ablation Highlights:**
+  - Turning off **`perspective`** hurts most: CNN Top-1 drops `55.8% → 16.3%`, SIFT Top-1 drops `86.0% → 41.9%`.
+  - **`clahe`** boosts SIFT (`81.4% → 86.0%`, sharper keypoints) while slightly trading off raw CNN cosine (`60.5% → 55.8%`).
+- **Condition Robustness (`n = 60` each):** `normal` **81.7%** · `angle` **80.0%** · `glare` **71.7%** · `blur` **70.0%** · `screen` **68.3%** · `low_light` **60.0%** (CNN Match Top-1).
 
 ---
 

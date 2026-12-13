@@ -1,3 +1,5 @@
+// konulucak tüm görseller pictures_report/ altında
+
 # ArtLens: End-to-End Artwork Recognition and Style Classification from Real-World Photographs
 
 **Course:** COMP 4360 — Digital Image Processing (Final Project Report)  
@@ -13,7 +15,7 @@
 
 ## Abstract
 
-Museum and gallery visitors often encounter artworks without immediately knowing their historical movement, creator, or context. Recognizing paintings from handheld smartphone photographs is challenging because real-world captures suffer from perspective distortion, surrounding frames and backgrounds, uneven gallery lighting, specular glare on glass or glossy prints, and subtle visual boundaries between closely related art movements. In this project, we present **ArtLens**, an end-to-end digital image processing (DIP) and computer vision system that transforms a raw photograph into an interactive artwork information card and top-3 artistic style predictions. The system combines four modular components communicating through a unified RGB `uint8` interface: (1) a configurable five-stage DIP pipeline (`detect`, `perspective`, `glare`, `white_balance`, `clahe`), (2) artistic style classification benchmarked across classical handcrafted features (HSV color histogram + Uniform LBP + GLCM with RBF-SVM), fine-tuned CNNs (ResNet18, ResNet50), and a fine-tuned Vision Transformer (CLIP ViT-L/14 + MLP head) over 14 balanced WikiArt movements (28,532 paintings), (3) two-stage artwork instance retrieval combining an L2-normalized `float16` ResNet50 embedding index with SIFT/ORB + RANSAC geometric verification over the top-50 CNN candidates and an out-of-dataset similarity threshold, and (4) a local-first Gradio web interface (plus an optional FastAPI/Expo mobile client). On the 4,280-image held-out WikiArt test split, top-1 style accuracy progresses from 31.4% (classical SVM) to 60.5% (ResNet18), 63.0% (ResNet50), and 76.1% (fine-tuned CLIP ViT-L/14 + MLP, 94.6% top-3). On 45 real smartphone photographs of printed artworks, enabling our DIP pipeline boosts artwork matching top-1 accuracy more than six-fold (from 9% to 56%) while raising top-3 style accuracy from 73% to 89%.
+Museum and gallery visitors often encounter artworks without immediately knowing their historical movement, creator, or context. Recognizing paintings from handheld smartphone photographs is challenging because real-world captures suffer from perspective distortion, surrounding frames and backgrounds, uneven gallery lighting, specular glare on glass or glossy prints, and subtle visual boundaries between closely related art movements. In this project, we present **ArtLens**, an end-to-end digital image processing (DIP) and computer vision system that transforms a raw photograph into an interactive artwork information card and top-3 artistic style predictions. The system combines four modular components communicating through a unified RGB `uint8` interface: (1) a configurable five-stage DIP pipeline (`detect`, `perspective`, `glare`, `white_balance`, `clahe`), (2) artistic style classification benchmarked across classical handcrafted features (HSV color histogram + Uniform LBP + GLCM with RBF-SVM), fine-tuned CNNs (ResNet18, ResNet50), and a fine-tuned Vision Transformer (CLIP ViT-L/14 + MLP head) over 14 balanced WikiArt movements (28,532 paintings), (3) two-stage artwork instance retrieval combining an L2-normalized `float16` ResNet50 embedding index with SIFT/ORB + RANSAC geometric verification over the top-50 CNN candidates and an out-of-dataset similarity threshold, and (4) a local-first Gradio web interface (plus an optional FastAPI/Expo mobile client). On the 4,280-image held-out WikiArt test split, top-1 style accuracy progresses from 31.4% (classical SVM) to 60.5% (ResNet18), 63.0% (ResNet50), and 76.1% (fine-tuned CLIP ViT-L/14 + MLP, 94.6% top-3). On 45 real smartphone photographs of printed artworks, enabling our DIP pipeline boosts ResNet50 artwork matching top-1 accuracy more than six-fold (from 9.3% to 55.8%, n = 43 indexed photos) while raising top-3 style accuracy from 73.0% to 89.0%; adding SIFT + RANSAC geometric verification over the top-50 CNN candidates further raises real-photo matching top-1 accuracy to **86.0%** (a **9.2×** gain over raw DIP-off CNN matching, with ORB achieving **83.7%** top-1 / **86.0%** top-5 at 30% lower latency).
 
 ---
 
@@ -117,12 +119,12 @@ All four modules are orchestrated through `src/pipeline.py` and served via a Gra
 *\*SVM latency includes classical HSV+LBP+GLCM extraction; neural latencies measure forward-pass inference on CPU.*
 
 **Classical Feature Ablation (Test Split, `C = 5.0`):**
-| Feature Group | Dimensions | Test Top-1 | Test Macro-F1 |
-|---|---:|---:|---:|
-| HSV Color Histogram only | 32 | 0.210 | 0.203 |
-| Uniform LBP Texture only | 18 | 0.233 | 0.222 |
-| GLCM Texture only | 18 | 0.195 | 0.181 |
-| **Combined (HSV + LBP + GLCM)** | **68** | **0.314** | **0.310** |
+| Feature Group | Dimensions | Test Top-1 | Test Top-3 | Test Macro-F1 |
+|---|---:|---:|---:|---:|
+| HSV Color Histogram only | 32 | 0.210 | 0.470 | 0.203 |
+| Uniform LBP Texture only | 18 | 0.233 | 0.509 | 0.222 |
+| GLCM Texture only | 18 | 0.195 | 0.462 | 0.181 |
+| **Combined (HSV + LBP + GLCM)** | **68** | **0.314** | **0.592** | **0.310** |
 
 Combining color and complementary micro/macro texture descriptors improves Macro-F1 by **+8.8 to +12.9 percentage points** over any single classical descriptor family.
 
@@ -133,19 +135,43 @@ Combining color and complementary micro/macro texture descriptors improves Macro
 | **DIP On (`use_dip = True`)** | **0.530** | **0.890** | **0.560** |
 | **Gain from DIP (Δ)** | **+0.020** | **+0.160** | **+0.470 (6.2×)** |
 
-#### Table 3: Artwork Matching Comparison — CNN vs. CNN Top-50 + SIFT / ORB
-*(Fill remaining cells after running `notebooks/kisi3_gun4_sift_orb.ipynb` on Colab)*
-| Method | Simulated Photo Top-1 | Simulated Photo Top-5 | Real A4 (DIP On) Top-1 | Real A4 (DIP On) Top-5 | Avg. Latency (ms) |
-|---|---:|---:|---:|---:|---:|
-| ResNet50 Cosine Index only | 0.975 | 0.995 | 0.560 | *[Colab gun4]* | *[Colab gun4]* |
-| ResNet50 Top-50 + SIFT (RANSAC) | *[Colab gun4]* | *[Colab gun4]* | *[Colab gun4]* | *[Colab gun4]* | *[Colab gun4]* |
-| ResNet50 Top-50 + ORB (RANSAC) | *[Colab gun4]* | *[Colab gun4]* | *[Colab gun4]* | *[Colab gun4]* | *[Colab gun4]* |
+#### Table 3: Artwork Matching Comparison — CNN vs. CNN Top-50 + SIFT / ORB (`K = 50`)
+| Method | Simulated Top-1 (`n=150`) | Simulated Top-5 (`n=150`) | Real A4 DIP Off Top-1 (`n=43`) | Real A4 DIP On Top-1 (`n=43`) | Real A4 DIP On Top-5 (`n=43`) | Real A4 Avg. Latency |
+|---|---:|---:|---:|---:|---:|---:|
+| ResNet50 Cosine Index only | 0.973 | 0.980 | 0.093 | 0.558 | 0.605 | 999 ms |
+| ResNet50 Top-50 + ORB (RANSAC) | 0.980 | 0.987 | 0.326 | 0.837 | 0.860 | 2,374 ms |
+| **ResNet50 Top-50 + SIFT (RANSAC)** | **0.980** | **0.987** | **0.326** | **0.860** | **0.860** | **3,373 ms** |
 
-#### Table 4: DIP Per-Step Ablation, Robustness by Condition & Threshold Calibration
-*(Fill from `notebooks/kisi3_gun5_eval_threshold.ipynb`: `threshold_tuning.json`, `robustness_by_condition.json`)*
-- **DIP Per-Step Ablation:** Full DIP vs. leaving out `detect`, `perspective`, `glare`, `white_balance`, `clahe` one at a time.
-- **Robustness by Condition:** Separate Top-1/Top-5 scores under `normal`, `angle`, `blur`, `low_light`, and `glare`.
-- **Threshold Tuning:** On simulated photos, positive matches averaged `0.862` cosine similarity vs. `0.700` for nearest wrong matches. Final `MATCH_THRESHOLD` and SIFT `min_inliers` tuned on real in-dataset vs. out-of-dataset images targeting `OOD FPR <= 5%`.
+*On real DIP-processed smartphone photographs (`n = 43`), SIFT geometric verification achieves an average of `127.2` RANSAC inliers on the top-1 match (ORB: `94.7` inliers), lifting top-1 retrieval by **+30.2 percentage points** over CNN cosine search alone (`0.558 → 0.860`). Even without DIP, SIFT/ORB improves top-1 from `0.093` to `0.326` (+23.3 points).*
+
+#### Table 4: DIP Per-Step Ablation on 43 Real Smartphone A4 Photographs
+| DIP Configuration | CNN Match Top-1 | CNN Match Top-5 | SIFT Top-50 Match Top-1 | Style Top-1 | Style Top-3 |
+|---|---:|---:|---:|---:|---:|
+| DIP Off (all disabled) | 0.093 | 0.163 | 0.326 | 0.512 | 0.721 |
+| **All DIP Steps On** | **0.558** | **0.605** | **0.860** | **0.535** | **0.884** |
+| Without `perspective` | 0.163 | 0.186 | 0.419 | 0.465 | 0.744 |
+| Without `trim` | 0.535 | 0.605 | 0.837 | 0.535 | 0.884 |
+| Without `glare` | 0.558 | 0.605 | 0.860 | 0.535 | 0.884 |
+| Without `white_balance` | 0.535 | 0.581 | 0.837 | 0.535 | 0.907 |
+| Without `clahe` | 0.605 | 0.721 | 0.814 | 0.581 | 0.884 |
+
+#### Table 5: Open-Set Threshold Calibration (43 Real In-Dataset A4 Photos vs. 40 Out-of-Dataset Paintings)
+| Verification Signal | ROC-AUC | In-Dataset Median | OOD Median | Selected Threshold (`FPR ≤ 5%`) | Precision | Recall | F1 | OOD FPR |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ResNet50 Cosine (`MATCH_THRESHOLD`) | 0.624 | 0.729 | 0.673 | **`0.80`** | 0.778 | 0.163 | 0.269 | 0.050 |
+| **SIFT RANSAC (`min_inliers`)** | **0.969** | **144.0** | **5.0** | **`15`** | **0.973** | **0.837** | **0.900** | **0.025** |
+
+*At `MATCH_THRESHOLD = 0.80`, ResNet50 cosine achieves 5.0% OOD FPR with zero wrong-in-dataset cards (improving over the provisional `0.75` threshold, which suffered 22.5% OOD FPR). Geometric verification via SIFT RANSAC inliers (`min_inliers = 15`) dramatically outperforms global cosine thresholding for open-set rejection (`ROC-AUC 0.969` vs. `0.624`, F1 `0.900` vs. `0.269`, only 1/40 OOD false positives).*
+
+#### Table 6: Robustness by Degradation Condition (`n = 60` Test Artworks per Condition, DIP On)
+| Condition | Samples | Style Top-1 | CNN Match Top-1 | CNN Match Top-5 |
+|---|---:|---:|---:|---:|
+| `normal` | 60 | 0.617 | 0.817 | 0.833 |
+| `angle` | 60 | 0.767 | 0.800 | 0.867 |
+| `glare` | 60 | 0.600 | 0.717 | 0.783 |
+| `blur` | 60 | 0.667 | 0.700 | 0.800 |
+| `screen` (moiré) | 60 | 0.617 | 0.683 | 0.717 |
+| `low_light` | 60 | 0.600 | 0.600 | 0.650 |
 
 ### 6.2 Qualitative Results
 Include the following generated figures with captions and source citations in the final PDF export:
@@ -157,10 +183,11 @@ Include the following generated figures with captions and source citations in th
 
 ### 6.3 Discussion
 1. **Classical vs. Deep Representations:** Classical color and texture features achieve 31.4% top-1 accuracy (4.4× above the 7.1% random baseline for 14 classes), confirming that palette and brushstroke texture carry real stylistic signal. However, semantic composition, brushwork geometry, and historical motifs require deep hierarchical representations (60.5%–76.1%).
-2. **Why DIP Matters Dramatically in the Real World:** On already-cropped digital WikiArt scans, aggressive color/contrast adjustments can slightly perturb fine-grained style cues. On *real smartphone photographs*, however, perspective rectification and background trimming are decisive: enabling DIP raises artwork matching from **9% to 56%** and top-3 style accuracy from **73% to 89%**. Consequently, DIP is enabled by default in ArtLens while remaining toggleable per step.
-3. **Stylistic Confusion Patterns:** Both CNNs and SVM struggle most on *Realism*, *Romanticism*, *Expressionism*, and *Symbolism* (historically overlapping 19th–20th century movements), whereas *Northern Renaissance* and *Abstract Expressionism* achieve the highest F1 (~0.79–0.80 in ResNet) due to distinctive composition and color structure.
-4. **Speed vs. Precision Trade-off in Retrieval:** ResNet50 `float16` cosine search runs in milliseconds across 28,532 paintings, while SIFT/ORB + RANSAC adds geometric invariance against cropping, rotation, and lighting changes when restricted to the top-50 candidates.
-5. **Limitations:** Real-world top-1 style accuracy (~53%) remains below clean test-split accuracy (76.1%) due to print halftone artifacts, camera sensor noise, and extreme angles not fully captured by synthetic augmentation.
+2. **Why DIP Matters Dramatically in the Real World — and Per-Step Trade-offs:** On *real smartphone photographs*, perspective rectification (`perspective`) is overwhelmingly the most impactful step: disabling it drops CNN matching top-1 from **55.8% to 16.3%**, SIFT matching top-1 from **86.0% to 41.9%**, and style top-3 from **88.4% to 74.4%**. Border trimming (`trim`) and gray-world white balance (`white_balance`) each contribute +2.3 pts to both CNN and SIFT matching. Notably, `clahe` reveals an instructive classical-vs-deep trade-off: enabling CLAHE improves **SIFT top-1 by +4.6 pts** (`81.4% → 86.0%`) by sharpening local keypoint gradients, while slightly reducing neural embeddings' CNN top-1 (`60.5% → 55.8%`) and style top-1 (`58.1% → 53.5%`). Under condition-grouped robustness testing, DIP's perspective correction keeps `angle` matching at **80.0% top-1** (nearly equal to `normal` at **81.7%**), whereas `low_light` (`60.0%`) remains the hardest degradation.
+3. **Open-Set Rejection (Global CNN vs. Local Geometry):** Global ResNet50 cosine scores overlap substantially between real A4 photos (median `0.729`) and non-indexed paintings (`0.673`, `ROC-AUC = 0.624`), forcing a conservative `MATCH_THRESHOLD = 0.80` (OOD FPR `5.0%`, recall `16.3%`). By contrast, SIFT RANSAC inlier counts separate true matches (median `144` inliers) from out-of-dataset artworks (median `5` inliers) with **`ROC-AUC = 0.969`**—achieving **97.3% precision, 83.7% recall, 0.900 F1, and 2.5% OOD FPR** at `min_inliers = 15`.
+4. **Stylistic Confusion Patterns:** Both CNNs and SVM struggle most on *Realism*, *Romanticism*, *Expressionism*, and *Symbolism* (historically overlapping 19th–20th century movements), whereas *Northern Renaissance* and *Abstract Expressionism* achieve the highest F1 (~0.79–0.80 in ResNet) due to distinctive composition and color structure.
+5. **Speed vs. Precision Trade-off in Retrieval:** ResNet50 `float16` cosine search alone runs in ~1.0 s/query end-to-end (including ResNet50 feature extraction on CPU/T4) and reaches 97.3% top-1 on clean/simulated crops, but drops to 55.8% on real smartphone prints. Adding SIFT + RANSAC over just the top-50 CNN candidates lifts real-photo top-1 accuracy by **+30.2 percentage points to 86.0%** (at 3.37 s/query), while ORB delivers a strong speed-accuracy compromise (**83.7% top-1 / 86.0% top-5** at 2.37 s/query). Together, DIP + CNN top-50 + SIFT raise real-photo artwork recognition **9.2×** (from 9.3% to 86.0%).
+6. **Limitations:** Real-world top-1 style accuracy (~53.5%) remains below clean test-split accuracy (76.1%) due to print halftone artifacts, camera sensor noise, and low-light degradation (`low_light` is the lowest robustness condition at 60.0% matching top-1).
 
 ---
 
