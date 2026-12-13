@@ -1,3 +1,4 @@
+# buradaki görselleri proje dizinine ArtLens/pictures_report/.. şeklinde koydum ordan yerleştirin
 # ArtLens — Final Rapor İskeleti ve Methodology Taslakları
 
 > **Ders:** COMP 4360 — Image Processing (Yaşar Üniversitesi)  
