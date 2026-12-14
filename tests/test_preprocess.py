@@ -117,5 +117,55 @@ class TestStages(unittest.TestCase):
         self.assertEqual(names[0], "input")
 
 
+class TestTrimBorders(unittest.TestCase):
+    def test_trims_flat_bezel_without_cutting_dark_baroque_canvas(self):
+        from src.preprocess import trim_borders
+
+        rng = np.random.default_rng(7)
+        # Koyu Barok tablo: tüm tuvalde hafif fırça dokusu, ortada parlak figür
+        painting = np.clip(
+            25.0 + rng.normal(0, 8.0, (300, 400, 3)), 0, 255
+        ).astype(np.uint8)
+        cv2.circle(painting, (200, 170), 90, (235, 220, 200), -1)
+        cv2.rectangle(painting, (120, 110), (280, 230), (60, 40, 30), 6)
+
+        no_border_trimmed = trim_borders(painting)
+        self.assertGreaterEqual(no_border_trimmed.shape[0], 295)
+        self.assertGreaterEqual(no_border_trimmed.shape[1], 395)
+
+        bordered = cv2.copyMakeBorder(painting, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=(240, 240, 240))
+        trimmed = trim_borders(bordered)
+        self.assertLessEqual(abs(trimmed.shape[0] - 300), 4)
+        self.assertLessEqual(abs(trimmed.shape[1] - 400), 4)
+
+    def test_auto_select_dip_steps_distinguishes_screenshot_digital_and_camera(self):
+        from src.preprocess import auto_select_dip_steps
+
+        rng = np.random.default_rng(11)
+        clean = rng.integers(10, 245, size=(300, 400, 3), dtype=np.uint8)
+        steps_clean, mode_clean = auto_select_dip_steps(clean)
+        self.assertEqual(mode_clean, "clean_digital")
+        self.assertEqual(steps_clean, [])
+
+        ss_white = cv2.copyMakeBorder(clean, 30, 30, 30, 60, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+        steps_ss, mode_ss = auto_select_dip_steps(ss_white)
+        self.assertEqual(mode_ss, "screenshot_crop_only")
+        self.assertEqual(steps_ss, ["perspective", "trim"])
+
+        photo, _ = make_photo()
+        steps_photo, _ = auto_select_dip_steps(photo)
+        self.assertIn("perspective", steps_photo)
+        self.assertIn("white_balance", steps_photo)
+
+        # Koyu Barok/chiaroscuro tablo (düşük siyah tabanı) CLAHE ile grileştirilmemeli
+        dark_baroque = np.clip(
+            18.0 + rng.normal(0, 6.0, (300, 400, 3)), 0, 255
+        ).astype(np.uint8)
+        cv2.circle(dark_baroque, (200, 150), 75, (185, 165, 140), -1)
+        steps_dark, mode_dark = auto_select_dip_steps(dark_baroque)
+        self.assertEqual(mode_dark, "clean_digital")
+        self.assertNotIn("clahe", steps_dark)
+
+
 if __name__ == "__main__":
     unittest.main()

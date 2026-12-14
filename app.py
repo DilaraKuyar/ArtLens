@@ -10,8 +10,13 @@ import argparse
 import gradio as gr
 
 from src.card import make_card
-from src.pipeline import MATCH_THRESHOLD, _downscale_if_needed, analyze
-from src.preprocess import ALL_STEPS, preprocess_stages
+from src.pipeline import (
+    MATCH_THRESHOLD,
+    _downscale_if_needed,
+    analyze,
+    load_reference_artwork,
+)
+from src.preprocess import ALL_STEPS, auto_select_dip_steps, preprocess_stages
 
 
 def run_analysis(
@@ -19,22 +24,31 @@ def run_analysis(
     use_dip: bool,
     dip_steps: list[str] | None = None,
     match_threshold: float | None = None,
+    use_sift: bool = True,
+    auto_dip: bool = True,
 ):
     if img is None:
         gr.Warning("Please upload or capture an artwork image first.")
-        return None, {}, "", []
+        return None, {}, "", None, []
+
+    resized = _downscale_if_needed(img)
+    effective_steps = dip_steps
+    if use_dip and auto_dip:
+        effective_steps, _ = auto_select_dip_steps(resized)
 
     processed_img, result = analyze(
         img,
         use_dip=use_dip,
-        dip_steps=dip_steps,
+        dip_steps=effective_steps,
         match_threshold=match_threshold,
+        use_sift=use_sift,
+        auto_dip=False,
     )
 
     stage_gallery = []
     if use_dip:
         try:
-            stages = preprocess_stages(_downscale_if_needed(img), steps=dip_steps)
+            stages = preprocess_stages(resized, steps=effective_steps)
             stage_gallery = [(stage_img, name) for name, stage_img in stages]
         except Exception:
             stage_gallery = []
@@ -56,6 +70,7 @@ def run_analysis(
         gr.Warning(result["metadata_error"])
 
     match = result.get("match", {})
+    matched_ref_img = None
     if match.get("found"):
         card_html = make_card(
             match.get("id"),
@@ -63,6 +78,8 @@ def run_analysis(
             similarity=match.get("similarity"),
             match_error=result.get("match_error"),
         )
+        if match.get("id") is not None:
+            matched_ref_img = load_reference_artwork(int(match["id"]))
     else:
         card_html = make_card(
             None,
@@ -71,7 +88,7 @@ def run_analysis(
             match_error=result.get("match_error"),
         )
 
-    return processed_img, label_predictions, card_html, stage_gallery
+    return processed_img, label_predictions, card_html, matched_ref_img, stage_gallery
 
 
 def build_app() -> gr.Blocks:
@@ -88,17 +105,29 @@ def build_app() -> gr.Blocks:
                     type="numpy",
                     image_mode="RGB",
                     sources=["upload", "webcam"],
+                    webcam_options=gr.WebcamOptions(
+                        mirror=False,
+                        constraints={"video": {"facingMode": {"ideal": "environment"}}},
+                    ),
                     label="Artwork Image",
                 )
                 dip_checkbox = gr.Checkbox(
                     label="Apply DIP preprocessing",
                     value=True,
                 )
-                with gr.Accordion("Advanced (DIP Steps & Threshold)", open=False):
+                with gr.Accordion("Advanced (DIP Steps, SIFT & Threshold)", open=False):
+                    auto_dip_checkbox = gr.Checkbox(
+                        label="Auto-select DIP steps based on image type",
+                        value=True,
+                    )
                     dip_steps_group = gr.CheckboxGroup(
                         choices=list(ALL_STEPS),
                         value=list(ALL_STEPS),
-                        label="Active DIP steps",
+                        label="Manual DIP steps (used when Auto-select is off)",
+                    )
+                    sift_checkbox = gr.Checkbox(
+                        label="Use SIFT top-50 verification (if data/images/ exists)",
+                        value=True,
                     )
                     threshold_slider = gr.Slider(
                         minimum=0.30,
@@ -119,6 +148,10 @@ def build_app() -> gr.Blocks:
                     label="Art Style Predictions",
                 )
                 card_output = gr.HTML(label="Artwork Card")
+                matched_ref_output = gr.Image(
+                    type="numpy",
+                    label="Matched Reference Artwork (from data/images/)",
+                )
 
         with gr.Accordion("DIP Step-by-Step Stages", open=False):
             stages_gallery = gr.Gallery(
@@ -129,8 +162,15 @@ def build_app() -> gr.Blocks:
 
         analyze_button.click(
             fn=run_analysis,
-            inputs=[image_input, dip_checkbox, dip_steps_group, threshold_slider],
-            outputs=[processed_output, style_output, card_output, stages_gallery],
+            inputs=[
+                image_input,
+                dip_checkbox,
+                dip_steps_group,
+                threshold_slider,
+                sift_checkbox,
+                auto_dip_checkbox,
+            ],
+            outputs=[processed_output, style_output, card_output, matched_ref_output, stages_gallery],
         )
 
     return demo

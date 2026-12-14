@@ -1,14 +1,17 @@
 """Shared ArtLens image decoding and analysis pipeline."""
 
 from io import BytesIO
+import os
+from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from src.local_match import find_match_reranked
 from src.matcher import find_match
 from src.metadata import get_artwork_metadata
-from src.preprocess import preprocess
+from src.preprocess import auto_select_dip_steps, preprocess
 from src.style_model import UNSURE_MESSAGE, is_confident, predict_style
 
 MAX_IMAGE_SIDE = 1600
@@ -17,6 +20,45 @@ MAX_IMAGE_SIDE = 1600
 # (tuned on 43 real A4 photos vs 40 out-of-dataset images in kisi3_gun5_eval_threshold.ipynb:
 # OOD FPR = 5.0%, precision = 77.8%, 0 wrong-in-dataset matches).
 MATCH_THRESHOLD = 0.80
+
+# Calibrated SIFT RANSAC inlier threshold over ResNet50 top-50 candidates
+# (43 real A4 photos vs 40 OOD: ROC-AUC = 0.969, Precision = 97.3%, Recall = 83.7%, F1 = 0.900).
+SIFT_MIN_INLIERS = 15
+SIFT_TOP_K = 50
+DEFAULT_IMAGES_DIR = Path(
+    os.environ.get(
+        "ARTLENS_IMAGES_DIR",
+        Path(__file__).resolve().parent.parent / "data" / "images",
+    )
+)
+
+_DEFAULT_FIND_MATCH = find_match
+_SIFT_FEATURE_CACHE: dict = {}
+
+
+def _resolve_images_dir() -> Path:
+    env_val = os.environ.get("ARTLENS_IMAGES_DIR")
+    return Path(env_val).resolve() if env_val else Path(DEFAULT_IMAGES_DIR).resolve()
+
+
+def has_reference_images(images_dir: Path | None = None) -> bool:
+    """Return True if local reference artwork images (data/images/*.jpg) are available."""
+    target = images_dir if images_dir is not None else _resolve_images_dir()
+    if not target.is_dir():
+        return False
+    return next(target.glob("*.jpg"), None) is not None
+
+
+def load_reference_artwork(artwork_id: int, images_dir: Path | None = None) -> np.ndarray | None:
+    """Load a reference artwork RGB uint8 image from data/images/{idx}.jpg if present."""
+    target = images_dir if images_dir is not None else _resolve_images_dir()
+    img_path = target / f"{int(artwork_id)}.jpg"
+    if not img_path.is_file():
+        return None
+    bgr = cv2.imread(str(img_path))
+    if bgr is None:
+        return None
+    return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
 
 def decode_image(image_bytes: bytes) -> np.ndarray | None:
@@ -68,6 +110,8 @@ def analyze(
     use_dip: bool = True,
     dip_steps: list[str] | None = None,
     match_threshold: float | None = None,
+    use_sift: bool = True,
+    auto_dip: bool = False,
 ) -> tuple[np.ndarray, dict]:
     """Run the shared analysis pipeline on an RGB uint8 NumPy image.
 
@@ -78,11 +122,15 @@ def analyze(
     """
     resized_img = _downscale_if_needed(img)
     if use_dip:
-        processed_img = (
-            preprocess(resized_img)
-            if dip_steps is None
-            else preprocess(resized_img, steps=dip_steps)
-        )
+        if auto_dip and dip_steps is None:
+            selected_steps, _ = auto_select_dip_steps(resized_img)
+            processed_img = preprocess(resized_img, steps=selected_steps)
+        else:
+            processed_img = (
+                preprocess(resized_img)
+                if dip_steps is None
+                else preprocess(resized_img, steps=dip_steps)
+            )
     else:
         processed_img = resized_img
 
@@ -102,34 +150,64 @@ def analyze(
     match = _empty_match()
     match_error: str | None = None
     metadata_error: str | None = None
-    try:
-        raw_index, raw_similarity = find_match(processed_img)
-    except (FileNotFoundError, ModuleNotFoundError, ValueError, OSError) as exc:
-        raw_index, raw_similarity = None, None
-        match_error = str(exc)
-
     threshold = MATCH_THRESHOLD if match_threshold is None else float(match_threshold)
-    if raw_index is not None and raw_similarity is not None:
-        similarity = float(raw_similarity)
-        if similarity >= threshold:
-            artwork_id = int(raw_index)
-            try:
-                metadata = get_artwork_metadata(artwork_id)
-            except FileNotFoundError as exc:
-                metadata = None
-                metadata_error = str(exc)
+    accepted_idx: int | None = None
+    accepted_similarity: float | None = None
 
-            if metadata is not None:
-                match = {
-                    "found": True,
-                    "id": int(metadata["id"]),
-                    "title": metadata["title"],
-                    "artist": metadata["artist"],
-                    "style": metadata["style"],
-                    "genre": metadata["genre"],
-                    "year": metadata["year"],
-                    "similarity": similarity,
-                }
+    images_dir = _resolve_images_dir()
+    run_sift = (
+        use_sift
+        and (find_match is _DEFAULT_FIND_MATCH)
+        and has_reference_images(images_dir)
+    )
+
+    if run_sift:
+        try:
+            sift_res = find_match_reranked(
+                processed_img,
+                image_loader=lambda idx: load_reference_artwork(idx, images_dir=images_dir),
+                method="sift",
+                cnn_top_k=SIFT_TOP_K,
+                min_inliers=SIFT_MIN_INLIERS,
+                cnn_fallback_threshold=threshold,
+                feature_cache=_SIFT_FEATURE_CACHE,
+            )
+            if sift_res.get("found") and sift_res.get("idx") is not None:
+                accepted_idx = int(sift_res["idx"])
+                accepted_similarity = float(sift_res["cnn_score"])
+        except (FileNotFoundError, ModuleNotFoundError, ValueError, OSError) as exc:
+            match_error = str(exc)
+    else:
+        try:
+            raw_index, raw_similarity = find_match(processed_img)
+        except (FileNotFoundError, ModuleNotFoundError, ValueError, OSError) as exc:
+            raw_index, raw_similarity = None, None
+            match_error = str(exc)
+
+        if raw_index is not None and raw_similarity is not None:
+            similarity = float(raw_similarity)
+            if similarity >= threshold:
+                accepted_idx = int(raw_index)
+                accepted_similarity = similarity
+
+    if accepted_idx is not None and accepted_similarity is not None:
+        try:
+            metadata = get_artwork_metadata(accepted_idx)
+        except FileNotFoundError as exc:
+            metadata = None
+            metadata_error = str(exc)
+
+        if metadata is not None:
+            match = {
+                "found": True,
+                "id": int(metadata["id"]),
+                "title": metadata["title"],
+                "artist": metadata["artist"],
+                "style": metadata["style"],
+                "genre": metadata["genre"],
+                "year": metadata["year"],
+                "similarity": accepted_similarity,
+            }
 
     result: dict = {
         "styles": styles,
