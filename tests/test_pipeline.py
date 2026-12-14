@@ -81,7 +81,7 @@ class TestPipeline(unittest.TestCase):
             pipeline.analyze(self.small_img, use_dip=False)
             self.assertEqual(mock_pre.call_count, 1)
 
-    def test_dip_off_by_default(self):
+    def test_dip_on_by_default_and_custom_steps_forwarded(self):
         with (
             patch.object(metadata_module, "DEFAULT_METADATA_PATH", SAMPLE_FIXTURE),
             patch.object(pipeline, "predict_style", return_value=MOCK_STYLES),
@@ -89,7 +89,11 @@ class TestPipeline(unittest.TestCase):
             patch.object(pipeline, "preprocess", wraps=pipeline.preprocess) as mock_pre,
         ):
             pipeline.analyze(self.small_img)
-            self.assertEqual(mock_pre.call_count, 0)
+            self.assertEqual(mock_pre.call_count, 1)
+
+            pipeline.analyze(self.small_img, use_dip=True, dip_steps=["white_balance", "clahe"])
+            self.assertEqual(mock_pre.call_count, 2)
+            self.assertEqual(mock_pre.call_args.kwargs.get("steps"), ["white_balance", "clahe"])
 
     def test_result_structure_and_json_serialization(self):
         with (
@@ -119,11 +123,11 @@ class TestPipeline(unittest.TestCase):
                 _, res_above = pipeline.analyze(self.small_img, use_dip=False)
             self.assertTrue(res_above["match"]["found"])
 
-            with patch.object(pipeline, "find_match", return_value=(0, 0.75)):
+            with patch.object(pipeline, "find_match", return_value=(0, 0.80)):
                 _, res_equal = pipeline.analyze(self.small_img, use_dip=False)
             self.assertTrue(res_equal["match"]["found"])
 
-            with patch.object(pipeline, "find_match", return_value=(0, 0.74)):
+            with patch.object(pipeline, "find_match", return_value=(0, 0.79)):
                 _, res_below = pipeline.analyze(self.small_img, use_dip=False)
             self.assertFalse(res_below["match"]["found"])
             self.assertEqual(len(res_below["styles"]), 3)
@@ -200,6 +204,47 @@ class TestPipeline(unittest.TestCase):
         self.assertFalse(result["match"]["found"])
         self.assertIn("match_error", result)
         self.assertIn("features.npy", result["match_error"])
+
+    def test_corrupt_matching_index_value_error_handled_gracefully(self):
+        with (
+            patch.object(pipeline, "predict_style", return_value=MOCK_STYLES),
+            patch.object(
+                pipeline,
+                "find_match",
+                side_effect=ValueError("feature_ids length mismatch"),
+            ),
+        ):
+            _, result = pipeline.analyze(self.small_img, use_dip=False)
+
+        self.assertEqual(len(result["styles"]), 3)
+        self.assertFalse(result["match"]["found"])
+        self.assertIn("match_error", result)
+        self.assertIn("feature_ids", result["match_error"])
+
+    def test_sift_reranking_runs_automatically_when_reference_images_exist(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            img_dir = Path(tmpdir)
+            Image.fromarray(self.small_img).save(img_dir / "0.jpg")
+            sift_result = {
+                "found": True,
+                "idx": 0,
+                "cnn_score": 0.72,
+                "inliers": 45,
+                "good_matches": 60,
+                "decision": "sift_verified",
+            }
+            with (
+                patch.object(metadata_module, "DEFAULT_METADATA_PATH", SAMPLE_FIXTURE),
+                patch.object(pipeline, "DEFAULT_IMAGES_DIR", img_dir),
+                patch.object(pipeline, "predict_style", return_value=MOCK_STYLES),
+                patch.object(pipeline, "find_match_reranked", return_value=sift_result) as mock_sift,
+            ):
+                _, res = pipeline.analyze(self.small_img, use_dip=False, use_sift=True)
+
+            self.assertEqual(mock_sift.call_count, 1)
+            self.assertTrue(res["match"]["found"])
+            self.assertEqual(res["match"]["title"], "The Starry Night")
+            self.assertAlmostEqual(res["match"]["similarity"], 0.72, places=4)
 
 
 class TestCard(unittest.TestCase):

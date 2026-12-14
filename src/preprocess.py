@@ -35,8 +35,12 @@ MIN_EDGE_SUPPORT = 0.5
 # Bir Hough çizgisinin "gerçek kenar" sayılması için üzerindeki kenar pikseli oranı.
 MIN_LINE_CONTINUITY = 0.85
 
-# Kenar kırpma: her kenardan en fazla bu oran kadar düz (dokusuz) şerit kesilir.
-TRIM_MAX_FRAC = 0.15
+# Kenar kırpma: her kenardan en fazla bu oran kadar gerçekten düz/dokusuz şerit kesilir.
+# Göreli medyanın yanında mutlak Sobel ve standart sapma sınırı kullanılır; böylece
+# koyu Barok arka planlı tablolarda (ör. Caravaggio) tablonun kendi karanlık alanı kesilmez.
+TRIM_MAX_FRAC = 0.10
+TRIM_MAX_FLAT_TEX = 3.5
+TRIM_MAX_FLAT_STD = 5.0
 # Parlama: HSV'de V bu değerin üstünde VE S bu değerin altındaysa parlama sayılır.
 GLARE_MIN_V = 235
 GLARE_MAX_S = 40
@@ -99,6 +103,84 @@ def _run(img, steps, stages=None):
     return out
 
 
+def auto_select_dip_steps(img):
+    """Görüntünün türüne göre yalnızca gerekli DIP adımlarını otomatik seçer.
+
+    - Saf dijital beyaz/siyah kenarlı ekran görüntüsü -> yalnızca ['perspective', 'trim']
+    - Kenarsız temiz dijital tablo                    -> [] (renklere dokunmaz)
+    - Gerçek kamera / A4 fotoğrafı                    -> ['perspective', 'trim', 'glare', 'white_balance']
+    - Düşük kontrastlı / ekran kamera fotoğrafı       -> + ['clahe']
+
+    Döner: (steps_list, detected_mode)
+    """
+    _check_image(img)
+    h, w = img.shape[:2]
+    m = max(4, int(0.04 * min(h, w)))
+    border = np.concatenate(
+        [
+            img[:m, :].reshape(-1, 3),
+            img[-m:, :].reshape(-1, 3),
+            img[:, :m].reshape(-1, 3),
+            img[:, -m:].reshape(-1, 3),
+        ],
+        axis=0,
+    )
+
+    # 1) Dijital ekran görüntüsü: kenarlarda saf dijital beyaz (>=250) veya saf siyah (<=5)
+    pure_white = float(((border[:, 0] >= 250) & (border[:, 1] >= 250) & (border[:, 2] >= 250)).mean())
+    pure_black = float(((border[:, 0] <= 5) & (border[:, 1] <= 5) & (border[:, 2] <= 5)).mean())
+    if pure_white >= 0.45 or pure_black >= 0.45:
+        return ["perspective", "trim"], "screenshot_crop_only"
+
+    # 2) Kamera fotoğrafı (kağıt/duvar/çerçeve arka planlı) vs temiz tam-ekran dijital tablo
+    quad = detect_painting(img)
+    area_ratio = float(cv2.contourArea(quad) / (h * w)) if quad is not None else 0.0
+    gray = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32), (3, 3), 0)
+    sob = np.abs(cv2.Sobel(gray, cv2.CV_32F, 1, 0)) + np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1))
+
+    # Bulunan dörtgen gerçekten düz bir arka planla çevrili tablo mu, yoksa tablonun
+    # içinde (ör. ufuk/su çizgisinde) oluşmuş sahte bir dikdörtgen mi kontrol et.
+    valid_surround_quad = False
+    if quad is not None and 0.15 <= area_ratio <= 0.95:
+        mask = np.zeros((h, w), dtype=np.uint8)
+        cv2.fillConvexPoly(mask, quad.astype(np.int32), 255)
+        if (mask == 0).any() and (mask > 0).any():
+            out_sob = float(sob[mask == 0].mean())
+            in_sob = float(sob[mask > 0].mean())
+            if out_sob < 25.0 and out_sob < 0.42 * max(in_sob, 1e-3):
+                valid_surround_quad = True
+
+    border_tex = float(
+        np.mean([sob[:m, :].mean(), sob[-m:, :].mean(), sob[:, :m].mean(), sob[:, -m:].mean()])
+    )
+    inner_tex = float(sob[m:-m, m:-m].mean()) if (h > 2 * m and w > 2 * m) else border_tex
+
+    roi = warp_painting(img, quad) if valid_surround_quad else img
+    l_ch = cv2.cvtColor(roi, cv2.COLOR_RGB2LAB)[..., 0]
+    p5, p95 = np.percentile(l_ch, [5, 95])
+    dyn_range = float(p95 - p5)
+
+    border_hsv = cv2.cvtColor(border.reshape(1, -1, 3), cv2.COLOR_RGB2HSV).reshape(-1, 3)
+    low_sat_border = float((border_hsv[:, 1] <= 45).mean())
+    has_camera_surround = valid_surround_quad or (
+        low_sat_border >= 0.55 and border_tex < 25.0 and border_tex < 0.65 * max(inner_tex, 1e-3)
+    )
+
+    if not has_camera_surround and (dyn_range >= 100.0 or float(p5) < 35.0):
+        return [], "clean_digital"
+
+    steps = []
+    if has_camera_surround:
+        steps.extend(["perspective", "trim"])
+    steps.extend(["glare", "white_balance"])
+    # CLAHE yalnızca gerçekten puslu/soluk veya aşırı dar kontrastlı fotoğraflarda açılsın;
+    # koyu Barok/chiaroscuro tablolarda (p5 düşük) siyahları grileştirmesin.
+    if dyn_range < 85.0 or (dyn_range < 110.0 and float(p5) >= 40.0):
+        steps.append("clahe")
+        return steps, "camera_photo_low_contrast"
+    return steps, "camera_photo"
+
+
 def _check_steps(steps):
     """Adım adlarını doğrular. Yazım hatası sessizce yok sayılırsa ablation deneyi
     yanlış sonuç verir (adım kapalı sanılır ama aslında hiç açılmamıştır)."""
@@ -120,28 +202,37 @@ def _check_image(img):
     return img
 
 
-def trim_borders(img, max_frac=TRIM_MAX_FRAC):
-    """Kenarlardaki dokusuz şeritleri (ekran çerçevesi, siyah boşluk) kırpar.
-    Her satırın yatay, her sütunun dikey ortalama türev büyüklüğüne (Sobel) bakar:
-    tablonun içi dokulu olduğu için türev yüksektir; çerçeve ve üzerindeki yumuşak
-    yansımalar ise neredeyse düzdür."""
+def trim_borders(
+    img,
+    max_frac=TRIM_MAX_FRAC,
+    max_flat_tex=TRIM_MAX_FLAT_TEX,
+    max_flat_std=TRIM_MAX_FLAT_STD,
+):
+    """Kenarlardaki dokusuz şeritleri (ekran çerçevesi, siyah/beyaz boşluk) kırpar.
+    Her satırın yatay, her sütunun dikey ortalama türev büyüklüğüne (Sobel) ve
+    parlaklık standart sapmasına bakar: yalnızca gerçekten tekdüze ve dokusuz
+    çerçeveler kesilir, koyu arka planlı tabloların içi korunur."""
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32)
     gray = cv2.GaussianBlur(gray, (3, 3), 0)
     h, w = gray.shape
     row_tex = np.abs(cv2.Sobel(gray, cv2.CV_32F, 1, 0)).mean(axis=1)   # satır başına doku
     col_tex = np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1)).mean(axis=0)   # sütun başına doku
-    r_thr, c_thr = 0.4 * np.median(row_tex), 0.4 * np.median(col_tex)
+    row_std = gray.std(axis=1)
+    col_std = gray.std(axis=0)
+    r_thr = min(0.4 * float(np.median(row_tex)), float(max_flat_tex))
+    c_thr = min(0.4 * float(np.median(col_tex)), float(max_flat_tex))
 
-    def first_textured(tex, thr, limit):
+    def first_textured(tex, std, thr, limit):
         for i in range(limit):
-            if tex[i] >= thr:
+            if tex[i] >= thr or std[i] >= max_flat_std:
                 return i
         return limit
 
-    top = first_textured(row_tex, r_thr, int(max_frac * h))
-    bottom = h - first_textured(row_tex[::-1], r_thr, int(max_frac * h))
-    left = first_textured(col_tex, c_thr, int(max_frac * w))
-    right = w - first_textured(col_tex[::-1], c_thr, int(max_frac * w))
+    lim_h, lim_w = int(max_frac * h), int(max_frac * w)
+    top = first_textured(row_tex, row_std, r_thr, lim_h)
+    bottom = h - first_textured(row_tex[::-1], row_std[::-1], r_thr, lim_h)
+    left = first_textured(col_tex, col_std, c_thr, lim_w)
+    right = w - first_textured(col_tex[::-1], col_std[::-1], c_thr, lim_w)
     return img[top:bottom, left:right]
 
 
@@ -282,17 +373,31 @@ def quad_from_lines(lines, near, tight, min_area, top_k=15):
                     support = min(edge_support(near, quad))
                     if support < MIN_EDGE_SUPPORT:
                         continue
-                    # Önce kenar desteği, eşitliğe yakın durumda daha büyük alan kazanır.
-                    score = support + 0.25 * area / (w * h)
+                    # Önce kenar desteği + alan, karşılıklı kenarları aşırı yamuk adaylara ceza.
+                    opp_diff = _max_opposite_angle_diff(quad)
+                    score = support + 0.55 * area / (w * h) - 0.008 * opp_diff
                     if score > best_score:
                         best, best_score = quad, score
     return best
+
+
+def _max_opposite_angle_diff(quad):
+    """Karşılıklı kenar çiftlerinin (üst-alt, sol-sağ) en büyük açı farkı (derece)."""
+    vecs = [quad[(i + 1) % 4] - quad[i] for i in range(4)]
+    angs = [float(np.degrees(np.arctan2(v[1], v[0])) % 180.0) for v in vecs]
+
+    def _diff(a, b):
+        d = abs(a - b) % 180.0
+        return min(d, 180.0 - d)
+
+    return max(_diff(angs[0], angs[2]), _diff(angs[1], angs[3]))
 
 
 def plausible_quad(quad):
     """Bir tablonun fotoğraftaki görüntüsü olabilecek bir dörtgen mi?
     - en-boy oranı 1:3 ile 3:1 arasında (ince şeritler tablo değil)
     - karşılıklı kenarlar birbirinin en az yarısı kadar (aşırı perspektif yok)
+    - karşılıklı kenar açı farkı en fazla 25° (tek kenarı aşırı içeri yatmış sahte yamukları eler)
     - köşe açıları 55°–125° arasında (dikdörtgenin makul perspektif hali)"""
     sides = [np.linalg.norm(quad[(i + 1) % 4] - quad[i]) for i in range(4)]
     top, right, bottom, left = sides
@@ -300,6 +405,8 @@ def plausible_quad(quad):
     if height == 0 or not (1 / 3 <= width / height <= 3):
         return False
     if min(top, bottom) < 0.5 * max(top, bottom) or min(left, right) < 0.5 * max(left, right):
+        return False
+    if _max_opposite_angle_diff(quad) > 25.0:
         return False
     for i in range(4):
         a, b = quad[i - 1] - quad[i], quad[(i + 1) % 4] - quad[i]
