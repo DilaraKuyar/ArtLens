@@ -62,13 +62,24 @@ def _pick_device(torch):
     return torch.device("cpu")
 
 
-def _build_encoder(clip_dir):
-    """CLIP görüntü kodlayıcısını yerel klasörden yükler.
-    Döner: (N, 3, 224, 224) tensör -> (N, 768) image_embeds veren fonksiyon."""
+def _build_encoder(clip_dir, backbone="clip"):
+    """Görüntü kodlayıcısını (CLIP veya SigLIP) yerel klasörden yükler."""
     import torch
-    from transformers import CLIPVisionModelWithProjection
 
     device = _pick_device(torch)
+    if backbone == "siglip":
+        from transformers import SiglipVisionModel
+
+        model = SiglipVisionModel.from_pretrained(clip_dir, local_files_only=True, use_kernels=False)
+        model = model.to(device).eval()
+
+        def encode(x):
+            with torch.no_grad():
+                return model(pixel_values=x.to(device)).pooler_output.float().cpu()
+        return encode
+
+    from transformers import CLIPVisionModelWithProjection
+
     model = CLIPVisionModelWithProjection.from_pretrained(clip_dir, local_files_only=True)
     model = model.to(device).eval()
 
@@ -137,36 +148,45 @@ def _load():
         resnet = _build_resnet(resnet_path)
 
     CONFIDENCE_THRESHOLD = float(ck.get("threshold", CONFIDENCE_THRESHOLD))
+    backbone = ck.get("backbone", "clip")
     try:
-        encoder = _build_encoder(clip_dir)
+        encoder = _build_encoder(clip_dir) if backbone == "clip" else _build_encoder(clip_dir, backbone=backbone)
     except OSError as exc:      # klasör var ama ağırlık dosyası eksik/bozuk (yarım kopya)
         raise ModelLoadError(
             f"CLIP klasörü eksik ya da bozuk: {clip_dir} ({exc}). Drive'daki artlens/models/"
             f"{clip_subdir}/ klasörünü yeniden indirin.") from exc
     _state = {"encoder": encoder, "head": head,
               "class_names": list(ck["class_names"]), "tta": bool(ck.get("tta_flip", False)),
-              "w": w, "resnet": resnet}
+              "w": w, "resnet": resnet,
+              "image_size": int(ck.get("image_size", CLIP_SIZE)),
+              "image_mean": list(ck.get("image_mean", CLIP_MEAN)),
+              "image_std": list(ck.get("image_std", CLIP_STD))}
     return _state
 
 
-def preprocess_for_clip(img):
-    """RGB uint8 (H, W, 3) -> (1, 3, 224, 224) float32 tensör.
-    Veri setindeki görseller kareye sıkıştırılmış olduğu için gelen görsel de 224x224'e
+def preprocess_for_clip(img, size=CLIP_SIZE, mean=CLIP_MEAN, std=CLIP_STD):
+    """RGB uint8 (H, W, 3) -> (1, 3, size, size) float32 tensör.
+    Veri setindeki görseller kareye sıkıştırılmış olduğu için gelen görsel de kareye
     sıkıştırılır (kırpılmaz); eğitimdeki özellik çıkarma ile birebir aynı."""
     import torch
 
     pil = Image.fromarray(np.asarray(img, dtype=np.uint8)).convert("RGB")
-    pil = pil.resize((CLIP_SIZE, CLIP_SIZE), Image.BICUBIC)
+    pil = pil.resize((size, size), Image.BICUBIC)
     x = torch.from_numpy(np.asarray(pil, dtype=np.float32) / 255.0).permute(2, 0, 1)
-    mean = torch.tensor(CLIP_MEAN).view(3, 1, 1)
-    std = torch.tensor(CLIP_STD).view(3, 1, 1)
-    return ((x - mean) / std).unsqueeze(0)
+    mean_t = torch.tensor(mean).view(3, 1, 1)
+    std_t = torch.tensor(std).view(3, 1, 1)
+    return ((x - mean_t) / std_t).unsqueeze(0)
 
 
 def _clip_probs(state, img):
     import torch
 
-    x = preprocess_for_clip(img)
+    x = preprocess_for_clip(
+        img,
+        size=state.get("image_size", CLIP_SIZE),
+        mean=state.get("image_mean", CLIP_MEAN),
+        std=state.get("image_std", CLIP_STD),
+    )
     if state["tta"]:
         x = torch.cat([x, torch.flip(x, dims=[3])])
     feats = torch.nn.functional.normalize(state["encoder"](x).float(), dim=1)

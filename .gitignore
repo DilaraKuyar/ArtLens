@@ -3,6 +3,7 @@ __pycache__/
 .DS_Store
 data/
 models/
+ek_egitim_gorselleri/gorseller/
 .gradio/
 *.jpg
 *.jpeg

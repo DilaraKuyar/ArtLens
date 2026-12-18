@@ -55,7 +55,10 @@ def load_reference_artwork(artwork_id: int, images_dir: Path | None = None) -> n
     img_path = target / f"{int(artwork_id)}.jpg"
     if not img_path.is_file():
         return None
-    bgr = cv2.imread(str(img_path))
+    buf = np.fromfile(str(img_path), dtype=np.uint8)
+    if buf.size == 0:
+        return None
+    bgr = cv2.imdecode(buf, cv2.IMREAD_COLOR)
     if bgr is None:
         return None
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
