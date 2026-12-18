@@ -26,7 +26,9 @@ Tablo bulma (find_painting) üç aşamalıdır:
     2. Puanlama: sınır boyunca kenar desteği + sınırın iki yanı arasındaki Lab renk farkı
        + sınırın hemen dışındaki halkanın düzlüğü (kâğıt, duvar, ekran çerçevesi düzdür).
        Tablonun kendi kenarı bu üç ölçütte de kâğıt kenarından güçlüdür.
-    3. Çerçeve soyma: seçilen bölgenin içinde, eşit kalınlıkta bir halka bırakan güçlü bir
+    3. Baskı payı: bölge beyaz kâğıt üzerindeyse, görselin kâğıda basılı krem kenar boşluğu
+       da (dijital görselin parçası olduğu için) sınıra katılır.
+    4. Çerçeve soyma: seçilen bölgenin içinde, eşit kalınlıkta bir halka bırakan güçlü bir
        iç aday varsa (çerçeve, paspartu, ekran kenarı) içe doğru ilerlenir.
 
 Dijital/kamera ayrımı (classify_source): kamera fotoğrafında tablonun sınırı hiçbir zaman
@@ -92,6 +94,8 @@ MIN_VISIBLE_RING = 0.6
 # Eksenlere paralellik toleransı: uzun kenarın bu oranı (en az 2 px). Altındaysa düz kesim.
 AXIS_TOL_FRAC = 0.004
 
+# Perspektif düzeltmesinden sonra her kenardan kesilen güvenlik payı (kısa kenarın oranı).
+EDGE_INSET_FRAC = 0.012
 # Kenar kırpma: her kenardan en fazla bu oran kadar gerçekten düz/dokusuz şerit kesilir.
 TRIM_MAX_FRAC = 0.10
 TRIM_MAX_FLAT_TEX = 3.5
@@ -104,6 +108,13 @@ PAPER_GAIN_RANGE = (0.8, 2.5)
 PAPER_MAX_CHROMA = 20.0
 PAPER_MIN_FRAC = 0.6
 PAPER_MIN_L = 110
+# Soyma: dış halka bu kadar parlak (Lab L, 0-255) ve dokusuzsa bölge kâğıt üzerindedir.
+PAPER_SURROUND_MIN_L = 170
+PAPER_SURROUND_MAX_TEX = 15.0
+# Baskı kenar boşluğuna genişleme: yeni bölge en fazla bu kadar büyük olabilir (alan oranı).
+EXPAND_MAX_AREA = 1.6
+EXPAND_MIN_DARKER = 3.0
+EXPAND_MIN_MARGIN = 0.015
 # Parlama: HSV'de V bu değerin üstünde VE S bu değerin altındaysa parlama sayılır.
 GLARE_MIN_V = 235
 GLARE_MAX_S = 40
@@ -239,6 +250,7 @@ def _find_painting(img):
     if not top:
         return None
     best = _peel(ctx, max(top, key=lambda t: t[0]), pool)
+    best = _expand_print_margin(ctx, best, pool)
     return _to_result(best, scale)
 
 
@@ -632,7 +644,10 @@ def _features(ctx, kind, geom):
     far = outer & ~(cv2.dilate(m, gap) > 0)
     t_far = float(ctx.grad[far].mean()) if far.sum() >= 10 else float(ctx.grad[outer].mean())
     smin, smean = _boundary_support(kind, geom, ctx.near)
+    med_out = np.median(lo, 0)
     return dict(
+        out_L=float(med_out[0]),
+        out_chroma=float(np.hypot(med_out[1] - 128, med_out[2] - 128)),
         area=area / (h * w),
         contrast=float(np.linalg.norm(np.median(li, 0) - np.median(lo, 0))),
         std_out=float(lo[:, 0].std()),                         # dış halkanın parlaklık dalgalanması
@@ -690,6 +705,68 @@ def _ring_texture(ctx, outer_mask, inner_mask):
     return float(ctx.grad[ring].mean())
 
 
+def _on_paper(f):
+    """Bölgenin hemen dışı beyaz kâğıt mı (parlak, renksiz, dokusuz)?"""
+    return (f["out_L"] >= PAPER_SURROUND_MIN_L and f["out_chroma"] <= PAPER_MAX_CHROMA / 2
+            and f["t_far"] <= PAPER_SURROUND_MAX_TEX)
+
+
+def _side_darkness(ctx, quad, ring):
+    """Dörtgenin her kenarı için: dışındaki şeridin medyan L'si - halkanın o kenardaki medyan L'si."""
+    h, w = ctx.shape
+    M = cv2.getPerspectiveTransform(np.float32(quad), np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]))
+    m = _shape_mask("quad", quad, ctx.shape)
+    k = max(5, int(0.02 * np.sqrt(np.count_nonzero(m))))
+    out = (cv2.dilate(m, np.ones((2 * k + 1, 2 * k + 1), np.uint8)) > 0) & (m == 0)
+    L = ctx.lab[..., 0]
+    res = []
+    def side_of(mask):
+        ys, xs = np.nonzero(mask)
+        uv = cv2.perspectiveTransform(np.float32(np.stack([xs, ys], 1))[None], M)[0]
+        d = np.stack([uv[:, 0], uv[:, 1], 1 - uv[:, 0], 1 - uv[:, 1]], 1)   # sol, üst, sağ, alt
+        return ys, xs, np.argmin(np.abs(d), 1)
+    ry, rx, rs = side_of(ring)
+    oy, ox, os_ = side_of(out)
+    for i in range(4):
+        a, b = L[ry[rs == i], rx[rs == i]], L[oy[os_ == i], ox[os_ == i]]
+        res.append(float(np.median(b) - np.median(a)) if len(a) > 10 and len(b) > 10 else -1e9)
+    return np.array(res)
+
+
+def _expand_print_margin(ctx, best, pool):
+    """Kâğıda basılı görselin kendi kenar boşluğu (krem kenar, alt yazı payı) dijital görselin
+    parçasıdır. Seçilen bölge kâğıt üzerindeyse ve onu saran, kenarı güçlü, beyaz kâğıttan
+    renkçe ayrışan, arada düz bir halka bırakan biraz daha büyük bir aday varsa ona genişlenir."""
+    _, kind, geom, f = best
+    if kind != "quad" or not _on_paper(f):
+        return best
+    inner = _shape_mask(kind, geom, ctx.shape) > 0
+    grown = []
+    for cand in pool:
+        s, k2, g2, f2 = cand
+        if cand is best or k2 != "quad" or not (1.0 < f2["area"] / f["area"] <= EXPAND_MAX_AREA):
+            continue
+        if f2["smean"] < PEEL_MIN_SUPPORT or not _on_paper(f2):
+            continue
+        outer = _shape_mask(k2, g2, ctx.shape) > 0
+        if (inner & ~outer).sum() > 0.01 * inner.sum():
+            continue
+        t_ring = _ring_texture(ctx, outer, inner)
+        if t_ring is None or t_ring > PEEL_PLAIN_ABS:
+            continue
+        # Baskı payı, DÖRT kenarda da çevresindeki beyaz kâğıttan koyudur (kâğıdın kendisi ise
+        # duvardan açıktır; bir kenarı kâğıda taşan sahte dörtgen de o kenarda koyu değildir).
+        if _side_darkness(ctx, g2, outer & ~inner).min() < EXPAND_MIN_DARKER:
+            continue
+        # Baskı payı görseli en az üç yandan çevreler (yalnızca bir yana uzanan dörtgen değildir;
+        # seçilen bölgenin bir kenarı payın dış kenarına zaten oturmuş olabilir).
+        mg, size = _margins(k2, g2, kind, geom)
+        if (mg >= EXPAND_MIN_MARGIN * size).sum() < 3 or mg.min() < -0.01 * size:
+            continue
+        grown.append(cand)
+    return max(grown, key=lambda t: t[3]["area"]) if grown else best
+
+
 def _peel(ctx, best, scored, max_depth=4):
     """Kâğıt/paspartu/ekran kenarı/çerçeve soyma. Seçilen bölgenin içinde, kenarı güçlü bir
     aday varsa ve ikisinin arasındaki halka
@@ -716,7 +793,10 @@ def _peel(ctx, best, scored, max_depth=4):
             t_ring = _ring_texture(ctx, outer, m2)
             if t_ring is None:
                 continue
-            plain = t_ring <= PEEL_PLAIN_RING * max(f2["t_in"], 1e-3) and t_ring <= PEEL_PLAIN_ABS
+            # Çevresi beyaz kâğıt olan bölge bir baskıdır: kâğıda basılan her şey (krem kenar
+            # boşluğu, alt yazı) dijital görselin parçasıdır, düz halka soyulmaz.
+            plain = (t_ring <= PEEL_PLAIN_RING * max(f2["t_in"], 1e-3) and t_ring <= PEEL_PLAIN_ABS
+                     and not _on_paper(f))
             # Süslü çerçeve: halka her yönde yaklaşık eşit kalınlıkta, dar ve içten belirgin
             # renkte; üstelik iç bölge halkadan daha sakin olmamalı (aksi halde tablonun içindeki
             # bir nesneye, ör. bir figüre ya da yazıta, inilmiş olur).
@@ -761,7 +841,12 @@ def rectify(img, det):
         x0, y0 = int(round(max(0, min(quad[0][0], quad[3][0])))), int(round(max(0, min(quad[0][1], quad[1][1]))))
         x1, y1 = int(round(min(w, max(quad[1][0], quad[2][0])))), int(round(min(h, max(quad[2][1], quad[3][1]))))
         return img[y0:y1, x0:x1].copy()
-    return warp_painting(img, quad)
+    out = warp_painting(img, quad)
+    # Kenar, tespit doğruluğu (~1-2 px) yüzünden ince bir kâğıt/çerçeve şeridi bırakabilir:
+    # her kenardan küçük, sabit bir pay kesilir.
+    h, w = out.shape[:2]
+    m = max(2, int(round(EDGE_INSET_FRAC * min(h, w))))
+    return out[m:h - m, m:w - m].copy() if h > 4 * m and w > 4 * m else out
 
 
 def _rectify_ellipse(img, ell):
@@ -782,11 +867,26 @@ def _rectify_ellipse(img, ell):
     x0, x1 = x0 + pad[1][0], x1 + pad[1][0]
     y0, y1 = y0 + pad[0][0], y1 + pad[0][0]
     crop = turned[y0:y1, x0:x1].copy()
-    mask = np.zeros(crop.shape[:2], np.uint8)
-    ch, cw = crop.shape[:2]
-    cv2.ellipse(mask, (cw // 2, ch // 2), (max(1, cw // 2), max(1, ch // 2)), 0, 0, 360, 255, -1)
-    crop[mask == 0] = 255
+    crop[_ellipse_outside(crop.shape)] = 255
     return crop
+
+
+def _ellipse_outside(shape):
+    """Elips kırpımının saran dikdörtgeninde elipsin dışında kalan pikseller (bkz. _rectify_ellipse).
+    Elips, sınırda kâğıt/çerçeve şeridi kalmasın diye EDGE_INSET_FRAC kadar içeriden çizilir."""
+    ch, cw = shape[:2]
+    m = max(2, int(round(EDGE_INSET_FRAC * min(ch, cw))))
+    mask = np.zeros((ch, cw), np.uint8)
+    cv2.ellipse(mask, (cw // 2, ch // 2), (max(1, cw // 2 - m), max(1, ch // 2 - m)), 0, 0, 360, 255, -1, cv2.LINE_8)
+    return mask == 0
+
+
+def ellipse_display(img, color=(0, 0, 0)):
+    """Yalnızca arayüzde göstermek için: elips kırpımının beyaz köşelerini verilen renge boyar.
+    Modeller (stil, eşleştirme) beyaz köşeli görüntüyü kullanmaya devam eder."""
+    out = img.copy()
+    out[_ellipse_outside(img.shape)] = color
+    return out
 
 
 def warp_painting(img, quad):

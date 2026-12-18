@@ -12,6 +12,7 @@ from src.preprocess import (
     auto_select_dip_steps,
     classify_source,
     detect_painting,
+    ellipse_display,
     find_painting,
     match_steps,
     paper_white,
@@ -78,6 +79,19 @@ def make_a4_photo(seed=0):
     return camera_noise(photo, seed), cv2.perspectiveTransform(inner, M)[0]
 
 
+def make_a4_print_with_margin_photo(seed=0):
+    """A4 kâğıda basılı, kendi krem kenar boşluğu olan bir görsel (ör. taranmış gravür).
+    Döner: (foto, krem payı dahil görselin köşeleri)."""
+    photo = np.full((1000, 750, 3), 225, np.uint8)
+    paper = np.full((1188, 840, 3), 248, np.uint8)
+    scan = np.full((460, 380, 3), (222, 214, 200), np.uint8)          # krem kenar boşluğu
+    scan[30:400, 30:350] = make_painting(370, 320, seed) // 3          # koyu gravür
+    paper[300:760, 230:610] = scan
+    M = place(photo, paper, np.float32([[120, 90], [640, 120], [630, 860], [110, 840]]))
+    outer = np.float32([[[230, 300], [609, 300], [609, 759], [230, 759]]])
+    return camera_noise(photo, seed), cv2.perspectiveTransform(outer, M)[0]
+
+
 def make_oval_photo(seed=0):
     """A4 kâğıda basılmış oval tablo. Döner: (foto, elips merkezi, eksenler)."""
     photo = np.full((900, 700, 3), 210, np.uint8)
@@ -110,6 +124,13 @@ class TestDetection(unittest.TestCase):
         self.assertIsNotNone(det)
         self.assertEqual(det["kind"], "quad")
         self.assertLess(corner_error(det["quad"], corners), 8.0)
+
+    def test_keeps_printed_cream_margin(self):
+        # Kâğıda basılı görselin krem kenar boşluğu dijital görselin parçasıdır, kesilmemeli.
+        photo, corners = make_a4_print_with_margin_photo()
+        det = find_painting(photo)
+        self.assertIsNotNone(det)
+        self.assertLess(corner_error(det["quad"], corners), 10.0)
 
     def test_finds_oval_painting_as_ellipse(self):
         photo, center, axes = make_oval_photo()
@@ -202,6 +223,10 @@ class TestSteps(unittest.TestCase):
         photo, _, _ = make_oval_photo()
         out = preprocess(photo, steps=["perspective"])
         self.assertTrue((out[0, 0] >= 250).all() and (out[-1, -1] >= 250).all())
+        shown = ellipse_display(out)                       # yalnızca arayüz için siyah köşe
+        self.assertTrue((shown[0, 0] == 0).all() and (shown[-1, -1] == 0).all())
+        c = (out.shape[0] // 2, out.shape[1] // 2)
+        self.assertTrue(np.array_equal(shown[c], out[c]))   # tablonun kendisi değişmez
 
     def test_unknown_step_raises(self):
         with self.assertRaises(ValueError):
