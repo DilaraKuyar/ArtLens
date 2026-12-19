@@ -17,12 +17,13 @@ from src.preprocess import preprocess_stages  # noqa: E402
 
 LABELS = {
     "input": "1. Input photo",
-    "detect": "2. Detected corners",
-    "perspective": "3. Perspective corrected",
-    "trim": "4. Border trimmed",
-    "glare": "5. Glare removed",
-    "white_balance": "6. White balance",
-    "clahe": "7. CLAHE (final)",
+    "detect": "2. Detected painting",
+    "paper_white": "3. Paper-white color fix",
+    "perspective": "4. Cropped + rectified",
+    "trim": "5. Border trimmed",
+    "glare": "6. Glare removed",
+    "white_balance": "7. White balance",
+    "clahe": "8. CLAHE (final)",
 }
 TILE_W, TILE_H, BAR_H, COLS = 480, 360, 36, 4
 
