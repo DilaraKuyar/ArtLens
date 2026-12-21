@@ -27,17 +27,52 @@ export interface ArtworkMatch {
   similarity?: number | null;
 }
 
-export interface AnalyzeResponse {
-  styles: PredictionItem[];
-  match: ArtworkMatch;
-  metadata_error?: string;
+export type DipMode = 'auto' | 'full' | 'off';
+
+export interface ProcessedImagePreview {
+  mime_type: string;
+  base64: string;
+  width: number;
+  height: number;
 }
 
-export async function analyzeArtwork(imageUri: string): Promise<AnalyzeResponse> {
+export interface AnalyzeResponse {
+  styles: PredictionItem[];
+  style_confident?: boolean;
+  style_warning?: string;
+  match: ArtworkMatch;
+  match_error?: string;
+  metadata_error?: string;
+  processed_image?: ProcessedImagePreview | null;
+}
+
+function extractErrorMessage(errorText: string, status: number): string {
+  const trimmed = errorText.trim();
+  if (!trimmed) {
+    return `Server error (${status}).`;
+  }
+  try {
+    const parsed = JSON.parse(trimmed) as { detail?: unknown };
+    if (typeof parsed?.detail === 'string' && parsed.detail.trim().length > 0) {
+      return parsed.detail.trim();
+    }
+  } catch {
+    // Non-JSON response; fall back to raw text below
+  }
+  return `Server error (${status}): ${trimmed}`;
+}
+
+export async function analyzeArtwork(
+  imageUri: string,
+  dipMode: DipMode = 'auto',
+  includeProcessedImage = true
+): Promise<AnalyzeResponse> {
   const apiBaseUrl = getApiBaseUrl();
   const file = new File(imageUri);
   const formData = new FormData();
   formData.append('file', file);
+  formData.append('dip_mode', dipMode);
+  formData.append('include_processed_image', String(includeProcessedImage));
 
   let response: Awaited<ReturnType<typeof fetch>>;
   try {
@@ -52,7 +87,7 @@ export async function analyzeArtwork(imageUri: string): Promise<AnalyzeResponse>
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`Server error (${response.status}): ${errorText}`);
+    throw new Error(extractErrorMessage(errorText, response.status));
   }
 
   return (await response.json()) as AnalyzeResponse;
