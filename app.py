@@ -16,7 +16,7 @@ from src.pipeline import (
     analyze,
     load_reference_artwork,
 )
-from src.preprocess import ALL_STEPS, auto_select_dip_steps, preprocess_stages
+from src.preprocess import ALL_STEPS, auto_select_dip_steps, ellipse_display, find_painting, preprocess_stages
 
 
 def run_analysis(
@@ -44,6 +44,14 @@ def run_analysis(
         use_sift=use_sift,
         auto_dip=False,
     )
+
+    # Oval/tondo kırpımı: modeller beyaz köşeli görüntüyü kullanır; arayüzde kırpılan alan
+    # daha belirgin görünsün diye köşeler yalnızca gösterimde siyah yapılır.
+    display_img = processed_img
+    if use_dip and effective_steps and "perspective" in effective_steps:
+        det = find_painting(resized)
+        if det is not None and det["kind"] == "ellipse":
+            display_img = ellipse_display(processed_img)
 
     stage_gallery = []
     if use_dip:
@@ -88,7 +96,7 @@ def run_analysis(
             match_error=result.get("match_error"),
         )
 
-    return processed_img, label_predictions, card_html, matched_ref_img, stage_gallery
+    return display_img, label_predictions, card_html, matched_ref_img, stage_gallery
 
 
 def build_app() -> gr.Blocks:

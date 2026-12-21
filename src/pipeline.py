@@ -11,7 +11,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from src.local_match import find_match_reranked
 from src.matcher import find_match
 from src.metadata import get_artwork_metadata
-from src.preprocess import auto_select_dip_steps, preprocess
+from src.preprocess import auto_select_dip_steps, match_steps, preprocess
 from src.style_model import UNSURE_MESSAGE, is_confident, predict_style
 
 MAX_IMAGE_SIDE = 1600
@@ -114,7 +114,7 @@ def analyze(
     dip_steps: list[str] | None = None,
     match_threshold: float | None = None,
     use_sift: bool = True,
-    auto_dip: bool = False,
+    auto_dip: bool = True,
 ) -> tuple[np.ndarray, dict]:
     """Run the shared analysis pipeline on an RGB uint8 NumPy image.
 
@@ -122,20 +122,30 @@ def analyze(
         (processed_img, result) where result is a JSON-serializable dict with
         "styles", "style_confident", and "match" keys, plus optional warning/error
         fields when confidence is low or required assets/dependencies are missing.
+
+    DIP: by default (auto_dip=True, dip_steps=None) the steps are chosen per image by
+    auto_select_dip_steps: digital images are returned untouched (or only cropped when they
+    have flat margins), camera photos get the painting cropped and rectified, plus a
+    paper-white colour fix that is used for the style model only (matching uses the
+    uncorrected crop, see preprocess.match_steps). Pass
+    dip_steps to force a fixed list (ablation), or auto_dip=False with dip_steps=None to
+    apply all steps.
     """
     resized_img = _downscale_if_needed(img)
+    match_img = None
     if use_dip:
         if auto_dip and dip_steps is None:
-            selected_steps, _ = auto_select_dip_steps(resized_img)
-            processed_img = preprocess(resized_img, steps=selected_steps)
+            steps, _ = auto_select_dip_steps(resized_img)
         else:
-            processed_img = (
-                preprocess(resized_img)
-                if dip_steps is None
-                else preprocess(resized_img, steps=dip_steps)
-            )
+            steps = dip_steps
+        processed_img = preprocess(resized_img, steps=steps)
+        # Stil modeline özgü renk düzeltmesi (paper_white) eşleştirme girdisine uygulanmaz.
+        if steps is not None and match_steps(steps) != list(steps):
+            match_img = preprocess(resized_img, steps=match_steps(steps))
     else:
         processed_img = resized_img
+    if match_img is None:
+        match_img = processed_img
 
     styles: list[dict] = []
     style_confident = False
@@ -167,7 +177,7 @@ def analyze(
     if run_sift:
         try:
             sift_res = find_match_reranked(
-                processed_img,
+                match_img,
                 image_loader=lambda idx: load_reference_artwork(idx, images_dir=images_dir),
                 method="sift",
                 cnn_top_k=SIFT_TOP_K,
@@ -182,7 +192,7 @@ def analyze(
             match_error = str(exc)
     else:
         try:
-            raw_index, raw_similarity = find_match(processed_img)
+            raw_index, raw_similarity = find_match(match_img)
         except (FileNotFoundError, ModuleNotFoundError, ValueError, OSError) as exc:
             raw_index, raw_similarity = None, None
             match_error = str(exc)
