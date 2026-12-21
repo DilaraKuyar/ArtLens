@@ -7,7 +7,7 @@ For full project architecture, model weights layout, and the secondary Gradio te
 ## Features
 
 - **Dark Museum-Gallery Interface:** Camera viewfinder with framing guide, photo library upload, and exhibition-label results screen.
-- **DIP Processing Controls:** Supports **Automatic** (default), **Full**, and **Original** (DIP off) modes, plus a collapsible before-and-after comparison using the actual processed preview returned by FastAPI.
+- **DIP Processing Controls:** Supports **Automatic** (default), **Full (Experimental)** (applies all DIP steps; may reduce accuracy by altering colors), and **Original** (DIP off) modes, plus a collapsible before-and-after comparison using the actual processed preview returned by FastAPI.
 - **Offline Art Movement Library:** Built-in English and Turkish profiles for all 14 WikiArt styles (`src/contents/style_knowledge.json`), accessible offline from any of the top-3 predicted movements.
 - **Local Analysis History:** Persists up to 100 completed analyses locally via `expo-file-system` without storing full photographs or base64 image previews, with individual deletion and Clear All.
 

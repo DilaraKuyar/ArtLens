@@ -51,7 +51,7 @@ def health_check():
 @app.post("/api/analyze")
 async def analyze_artwork(
     file: UploadFile = File(...),
-    dip_mode: str = Form("full"),
+    dip_mode: str = Form("auto"),
     include_processed_image: bool = Form(False),
 ):
     mode = dip_mode.strip().lower()

@@ -23,7 +23,7 @@ import { getHistoryRecordById, type HistoryRecord } from '@/services/history-sto
 
 const DIP_MODE_LABELS: Record<DipMode, string> = {
   auto: 'Automatic',
-  full: 'Full Processing',
+  full: 'Full (Experimental)',
   off: 'Original (DIP Off)',
 };
 

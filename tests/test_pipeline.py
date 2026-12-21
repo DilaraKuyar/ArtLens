@@ -341,7 +341,7 @@ class TestFastAPI(unittest.TestCase):
         self.assertEqual(resp.status_code, 503)
         self.assertIn("style_resnet50.pt", resp.json()["detail"])
 
-    def test_analyze_dip_mode_default_preserves_full_dip(self):
+    def test_analyze_dip_mode_default_uses_auto_dip(self):
         captured: list[tuple[bool, bool]] = []
         mock_result = {
             "styles": [{"name": "Post_Impressionism", "confidence": 0.7}],
@@ -358,7 +358,7 @@ class TestFastAPI(unittest.TestCase):
             },
         }
 
-        def fake_analyze(img, use_dip=True, auto_dip=False):
+        def fake_analyze(img, use_dip=True, auto_dip=True):
             captured.append((use_dip, auto_dip))
             return img, mock_result
 
@@ -369,7 +369,7 @@ class TestFastAPI(unittest.TestCase):
             )
 
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(captured, [(True, False)])
+        self.assertEqual(captured, [(True, True)])
 
     def test_analyze_dip_mode_auto_full_off(self):
         mock_result = {

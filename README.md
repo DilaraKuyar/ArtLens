@@ -7,7 +7,7 @@ ArtLens is a university Image Processing group project (COMP 4360, Yaşar Univer
 ArtLens uses a single shared Python analysis pipeline (`src/pipeline.py`) with two interfaces:
 
 - **Primary Interface — Expo Mobile Application (`mobile/` + `backend/main.py`):**
-  - Dark museum-gallery React Native / Expo app with camera viewfinder, library upload, DIP mode selector (`Automatic`, `Full`, `Original`), before-and-after processed image comparison, offline 14-movement English/Turkish knowledge library (`mobile/src/contents/style_knowledge.json`), and local analysis history (`expo-file-system`, up to 100 records, no persistent photo storage).
+  - Dark museum-gallery React Native / Expo app with camera viewfinder, library upload, DIP mode selector (`Automatic`, `Full (Experimental)`, `Original`), before-and-after processed image comparison, offline 14-movement English/Turkish knowledge library (`mobile/src/contents/style_knowledge.json`), and local analysis history (`expo-file-system`, up to 100 records, no persistent photo storage).
   - Communicates over LAN with the FastAPI backend (`backend/main.py`), which wraps `src/pipeline.py`.
 - **Secondary Testing Interface — Gradio Web App (`app.py`):**
   - Directly calls `src/pipeline.py` for local/desktop testing, DIP stage inspection, per-step DIP ablation toggles, and temporary public links via `--share`.
@@ -128,8 +128,7 @@ python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 
 Available endpoints:
 - `GET /health` — returns `{"status": "ok"}`.
-- `POST /api/analyze` — accepts multipart `file`, optional `dip_mode` (`auto`, `full`, `off`), and optional `include_processed_image` (`false` by default; returns an in-memory base64 JPEG preview when `true`). Returns HTTP `400` for invalid images/modes and HTTP `503` if style inference is unavailable.
-  - *Note on defaults:* While `src/pipeline.py` defaults to automatic DIP (`use_dip=True, auto_dip=True`), `backend/main.py` currently defaults `dip_mode` to `full` (`use_dip=True, auto_dip=False`) for backward compatibility with API clients omitting `dip_mode`. The Expo app explicitly sends `dip_mode=auto` by default.
+- `POST /api/analyze` — accepts multipart `file`, optional `dip_mode` (`auto`, `full`, `off`; defaults to `auto`, matching `src/pipeline.py`'s `use_dip=True, auto_dip=True`), and optional `include_processed_image` (`false` by default; returns an in-memory base64 JPEG preview when `true`). Returns HTTP `400` for invalid images/modes and HTTP `503` if style inference is unavailable.
 
 ### 2. Configure and Start Expo
 
@@ -145,7 +144,7 @@ npx expo start
 3. Scan the QR code with Expo Go on your phone.
 
 ### Mobile Features
-- **DIP Modes:** Choose **Automatic** (Expo default — adapts to digital vs. camera photos), **Full** (complete DIP pipeline), or **Original** (DIP disabled).
+- **DIP Modes:** Choose **Automatic** (default — adapts to digital vs. camera photos), **Full (Experimental)** (applies all DIP steps; may reduce accuracy by unnecessarily altering colors), or **Original** (DIP disabled).
 - **Before-and-After Comparison:** Collapsible **Image Processing** card comparing the original photo with the actual backend-processed JPEG preview.
 - **Offline Art Movement Library:** Tap any of the top-3 predicted movements to explore all 14 movements offline in English or Turkish (definition, history, traditions, visual characteristics, timeline, artists, example artwork, related movements, legacy, visitor tip, and museum sources).
 - **Local History:** Saves up to 100 completed analyses privately on the device (`expo-file-system`) without storing full photographs or base64 previews, with individual deletion and Clear All.

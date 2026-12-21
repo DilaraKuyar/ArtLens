@@ -32,8 +32,8 @@ const DIP_MODE_OPTIONS: { value: DipMode; label: string; description: string }[]
   },
   {
     value: 'full',
-    label: 'Full',
-    description: 'Applies the complete DIP preprocessing pipeline.',
+    label: 'Full (Experimental)',
+    description: 'Applies all DIP steps. May reduce accuracy by unnecessarily altering colors.',
   },
   {
     value: 'off',
