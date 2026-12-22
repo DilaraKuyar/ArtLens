@@ -28,12 +28,7 @@ const DIP_MODE_OPTIONS: { value: DipMode; label: string; description: string }[]
   {
     value: 'auto',
     label: 'Automatic',
-    description: 'Applies DIP only when camera artifacts are detected.',
-  },
-  {
-    value: 'full',
-    label: 'Full (Experimental)',
-    description: 'Applies all DIP steps. May reduce accuracy by unnecessarily altering colors.',
+    description: 'Recommended — adapts to photo conditions.',
   },
   {
     value: 'off',
