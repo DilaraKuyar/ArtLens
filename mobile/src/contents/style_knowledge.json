@@ -1,0 +1,1719 @@
+{
+  "schema_version": "1.1",
+  "project": "ArtLens",
+  "languages": [
+    "en",
+    "tr"
+  ],
+  "default_language": "en",
+  "editorial_note": {
+    "en": "Original educational summaries of museum and art-history sources. Dates describe approximate historical periods, not hard classification boundaries. Example artworks illustrate styles and are not claims of dataset membership. Related styles are comparison suggestions, not model scores. Show the profile as a predicted style unless reliable artwork metadata identifies the work. All information is general to the style, not automatically verified for the scanned work.",
+    "tr": "Müze ve sanat tarihi kaynaklarından özgün eğitim amaçlı özetlerdir. Tarihler yaklaşık tarihsel dönemleri belirtir, katı sınıflandırma sınırları değildir. Örnek eserler akımları gösterir; veri setinde bulunup bulunmadıklarını belirtmez. Benzer akımlar karşılaştırma önerileridir, model skoru değildir. Güvenilir eser metadatası eseri tanımlamadığı sürece profili tahmin edilen akım olarak göster. Bilgiler akıma geneldir; taranan eser için otomatik doğrulanmış değildir."
+  },
+  "styles": {
+    "Surrealism": {
+      "name": {
+        "en": "Surrealism",
+        "tr": "Sürrealizm"
+      },
+      "approximate_period": {
+        "en": "1920s–1940s; continued influence thereafter",
+        "tr": "1920'ler–1940'lar; etkisi daha sonra da sürer"
+      },
+      "origins": {
+        "en": "Paris, France; international network",
+        "tr": "Paris, Fransa; uluslararası çevre"
+      },
+      "definition": {
+        "en": "An approach to art that explores dreams, the unconscious and unexpected connections between familiar things.",
+        "tr": "Rüyaları, bilinçdışını ve tanıdık nesneler arasındaki beklenmedik ilişkileri araştıran sanat anlayışı."
+      },
+      "historical_context": {
+        "en": "Developed after the First World War in reaction to restrictive ideas about reason and acceptable artistic expression.",
+        "tr": "Birinci Dünya Savaşı sonrasında, akla ve kabul gören sanat anlayışlarına yönelik eleştirilerle gelişti."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Illogical combinations or transformations",
+          "Dreamlike or impossible spaces",
+          "Unusual scale and unexpected juxtapositions",
+          "Precise illusionistic or freely invented forms"
+        ],
+        "tr": [
+          "Mantık dışı birleşimler veya dönüşümler",
+          "Rüya benzeri ya da olanaksız mekânlar",
+          "Alışılmadık ölçek ve beklenmedik yan yana gelişler",
+          "Titiz gerçekçi ya da özgürce oluşturulmuş biçimler"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "1924",
+          "description": {
+            "en": "André Breton's manifesto established a shared framework.",
+            "tr": "André Breton'un manifestosu ortak bir çerçeve oluşturdu."
+          }
+        },
+        {
+          "period": "1930s",
+          "description": {
+            "en": "Artists explored both meticulous dream scenes and spontaneous techniques.",
+            "tr": "Sanatçılar hem titiz rüya sahnelerini hem kendiliğinden gelişen teknikleri araştırdı."
+          }
+        },
+        {
+          "period": "1940s",
+          "description": {
+            "en": "The movement spread internationally and its visual experiments continued.",
+            "tr": "Akım uluslararası alana yayıldı; görsel deneyleri sürdü."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Salvador Dalí",
+        "René Magritte",
+        "Max Ernst",
+        "Joan Miró"
+      ],
+      "example_artwork": {
+        "title": "The Persistence of Memory",
+        "artist": "Salvador Dalí",
+        "date": "1931",
+        "collection": "MoMA",
+        "url": "https://www.moma.org/collection/works/79018?nofollow=true&target=_blank",
+        "what_to_look_for": {
+          "en": "Notice the apparently soft clocks in a meticulously rendered landscape.",
+          "tr": "Titizlikle resmedilmiş manzaradaki yumuşamış saatlere dikkat et."
+        }
+      },
+      "visitor_tip": {
+        "en": "Ask whether the objects could coexist in the real world as shown. Not every imaginative image is Surrealist.",
+        "tr": "Nesnelerin görüldüğü biçimde gerçek dünyada bir arada bulunup bulunamayacağını düşün. Her hayalî görüntü Sürrealist değildir."
+      },
+      "related_styles": [
+        "Symbolism",
+        "Naïve Art (Primitivism)"
+      ],
+      "distinguishing_note": {
+        "en": "Symbolism often relies on allegorical meanings; Surrealism more often disrupts ordinary logic.",
+        "tr": "Sembolizm çoğunlukla alegorik anlamlara dayanır; Sürrealizm gündelik mantığı daha sık bozar."
+      },
+      "sources": [
+        {
+          "organization": "MoMA",
+          "title": "Surrealism",
+          "url": "https://www.moma.org/collection/terms/surrealism"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Surrealism",
+          "url": "https://www.metmuseum.org/essays/surrealism"
+        },
+        {
+          "organization": "MoMA",
+          "title": "Surrealist Strategies",
+          "url": "https://www.moma.org/collection/terms/surrealism/surrealist-strategies"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Abstract Expressionism",
+          "url": "https://www.metmuseum.org/it/essays/abstract-expressionism"
+        }
+      ],
+      "history_relationship_type": "reaction_and_continuity",
+      "reaction_to": {
+        "en": "Surrealism rejected the dominance of rational thought and conventional representation. It developed from experiments associated with Dada rather than arising in opposition to Dada itself.",
+        "tr": "Sürrealizm, akılcı düşüncenin sanat üzerindeki egemenliğine ve geleneksel gerçeklik anlayışına karşı çıktı. Dadaizme tepki olarak değil, onun açtığı deneysel alanı geliştirerek ortaya çıktı."
+      },
+      "detailed_history": {
+        "en": "After the First World War, many artists questioned the institutions and beliefs that had promised a rational, orderly civilization. In the late 1910s and early 1920s, writers experimented with automatic writing as a way to loosen conscious control. André Breton's 1924 manifesto gave Surrealism a recognizable program. Freud's investigations of dreams and mental life informed its ambitions.\n\nThe movement developed several visual languages. Joan Miró and André Masson used spontaneously generated or biomorphic forms; Salvador Dalí and René Magritte often painted recognizable things with startling precision while changing their relationships or behavior. In each case, the visible scene could become a means of investigating hidden associations rather than a faithful description of external reality.\n\nBy the 1930s the movement had become international. Its experiments with chance, unexpected imagery and freedom from deliberate planning informed artists beyond the original circle. It should not be reduced to one technique or to bizarre subject matter alone.",
+        "tr": "Birinci Dünya Savaşı sonrasında birçok sanatçı, akla ve ilerlemeye dayalı olduğunu ileri süren modern uygarlığın kurumlarını sorgulamaya başladı. 1910'ların sonu ile 1920'lerin başında yazarlar, düşünceleri bilinçli biçimde denetlemeden ifade etmeye yönelik otomatik yazı deneyleri yaptılar. André Breton'un 1924 tarihli manifestosu hareketi belirgin bir programa dönüştürdü. Sigmund Freud'un rüyalar ve zihinsel yaşam hakkındaki çalışmaları bu arayışa yön verdi.\n\n1920'ler ve 1930'larda Sürrealizm tek bir resim tekniğine bağlı kalmadı. Joan Miró ve André Masson kendiliğinden oluşan, kimi zaman canlı organizmaları çağrıştıran biçimlerle çalışırken Salvador Dalí ve René Magritte tanıdık nesneleri titizlikle resmedip onların olağan ilişkilerini değiştirdiler. Böylece resim, dış dünyayı olduğu gibi aktarmanın ötesinde, zihindeki gizli bağlantıları araştıran bir araç hâline geldi.\n\n1930'lardan itibaren uluslararası bir çevreye yayılan akım, sanatın önceden planlanmış kurallara bağlı kalmadan da üretilebileceğini gösterdi. Sürrealist bir resmi incelerken yalnızca tuhaf bir nesne aramak yerine, nesnelerin ve mekânın nasıl farklı anlam ilişkileri kurduğuna bakmak daha yararlıdır."
+      },
+      "legacy": {
+        "en": "Its use of improvisation and automatism helped inform the work of some Abstract Expressionists. Dreamlike imagery and unexpected associations remain influential beyond painting.",
+        "tr": "Doğaçlama ve otomatizm deneyleri, Soyut Dışavurumculuğun bazı temsilcilerine ilham verdi. Rüya imgeleri ve alışılmadık çağrışımlar resmin dışındaki sanat alanlarında da etkisini sürdürdü."
+      }
+    },
+    "Realism": {
+      "name": {
+        "en": "Realism",
+        "tr": "Realizm"
+      },
+      "approximate_period": {
+        "en": "From around 1840 to the late 19th century",
+        "tr": "Yaklaşık 1840'lardan 19. yüzyılın sonlarına"
+      },
+      "origins": {
+        "en": "France; related approaches spread across Europe",
+        "tr": "Fransa; benzer yaklaşımlar Avrupa'ya yayıldı"
+      },
+      "definition": {
+        "en": "A movement that gave ordinary people and contemporary life serious artistic attention without idealizing them.",
+        "tr": "Sıradan insanları ve çağdaş yaşamı idealize etmeden ciddi bir sanat konusu olarak ele alan akım."
+      },
+      "historical_context": {
+        "en": "Social change and disputes about academic painting made work, poverty and everyday experience important subjects.",
+        "tr": "Toplumsal değişim ve akademik resim tartışmaları emek, yoksulluk ve gündelik deneyimi önemli konular hâline getirdi."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Everyday people, occupations and settings",
+          "Plausible anatomy, objects and material textures",
+          "Often observational rather than idealized treatment",
+          "Lighting and colors that suit the depicted scene"
+        ],
+        "tr": [
+          "Gündelik insanlar, meslekler ve çevreler",
+          "İnandırıcı anatomi, nesneler ve maddesel dokular",
+          "Çoğunlukla idealize etmeyen gözlemci anlatım",
+          "Sahneye uygun ışık ve renkler"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "1840s",
+          "description": {
+            "en": "French painters increasingly focused on contemporary subjects.",
+            "tr": "Fransız ressamlar çağdaş konulara daha çok yöneldi."
+          }
+        },
+        {
+          "period": "1850s",
+          "description": {
+            "en": "Courbet and Millet challenged established hierarchies of subject matter.",
+            "tr": "Courbet ve Millet yerleşik konu hiyerarşilerine meydan okudu."
+          }
+        },
+        {
+          "period": "1870s–1880s",
+          "description": {
+            "en": "Impressionist painters inherited an interest in modern life while developing different techniques.",
+            "tr": "Empresyonist ressamlar modern yaşama ilgiyi devralıp farklı teknikler geliştirdi."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Gustave Courbet",
+        "Jean-François Millet",
+        "Honoré Daumier",
+        "Rosa Bonheur"
+      ],
+      "example_artwork": {
+        "title": "The Gleaners (Des glaneuses)",
+        "artist": "Jean-François Millet",
+        "date": "1857",
+        "collection": "Musée d’Orsay",
+        "url": "https://www.musee-orsay.fr/en/artworks/des-glaneuses-342",
+        "what_to_look_for": {
+          "en": "Look at the physical effort of the foreground workers and the contrast with the distant harvest.",
+          "tr": "Öndeki işçilerin bedensel çabasına ve uzaktaki bol hasatla karşıtlığına bak."
+        }
+      },
+      "visitor_tip": {
+        "en": "Notice which ordinary experience the painter treats as worthy of attention. A realistic appearance alone does not establish a historical movement.",
+        "tr": "Ressamın hangi gündelik deneyime önem verdiğine bak. Gerçekçi görünüm tek başına tarihsel akımı kanıtlamaz."
+      },
+      "related_styles": [
+        "Impressionism",
+        "Post-Impressionism",
+        "Romanticism"
+      ],
+      "distinguishing_note": {
+        "en": "Compare observational detail and ordinary experience with optical light effects or expressive restructuring.",
+        "tr": "Gözleme dayalı ayrıntı ve sıradan deneyimi optik ışık etkileri ya da dışavurumcu yeniden kurmayla karşılaştır."
+      },
+      "sources": [
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Nineteenth-Century French Realism",
+          "url": "https://www.metmuseum.org/essays/nineteenth-century-french-realism"
+        },
+        {
+          "organization": "Musée d’Orsay",
+          "title": "Realism",
+          "url": "https://www.musee-orsay.fr/en/magazine/2026-10-14/realism"
+        },
+        {
+          "organization": "Musée d’Orsay",
+          "title": "The Gleaners",
+          "url": "https://www.musee-orsay.fr/en/artworks/des-glaneuses-342"
+        }
+      ],
+      "history_relationship_type": "reaction",
+      "reaction_to": {
+        "en": "French Realism challenged academic idealism, the privileged status of history painting and the exotic or idealized themes of much Romantic painting. It did not reject emotion or technique altogether.",
+        "tr": "Fransız Realizmi, akademik sanatın idealize edilmiş figürlerine, tarih resminin ayrıcalıklı konumuna ve Romantizmin egzotik ya da idealize edilmiş konularına tepki gösterdi. Duyguyu veya resim tekniğini bütünüyle reddetmedi."
+      },
+      "detailed_history": {
+        "en": "In mid-nineteenth-century France, industrial and social change made the lives of ordinary people increasingly important to public debate. The Revolution of 1848 formed part of the political background in which painters turned toward subjects traditionally considered too modest for prestigious exhibition painting.\n\nGustave Courbet gave provincial people and ordinary events the scale and seriousness previously associated with historical subjects. When important works were rejected at the 1855 Paris exposition, he exhibited independently. Jean-François Millet examined rural labor, while Honoré Daumier depicted social tensions and everyday urban experience. These artists did not all paint in the same way: Millet's treatment could be more idealizing than Courbet's.\n\nThe significance of Realism lies as much in what was considered worthy of a painting as in how it was painted. A highly accurate portrait from a different century is not automatically a Realist work in the historical sense.",
+        "tr": "19. yüzyıl ortasında Fransa'daki ekonomik ve toplumsal dönüşümler, sıradan insanların yaşamını kamuoyu tartışmalarının önemli bir parçası hâline getirdi. 1848 Devrimi'nin yarattığı siyasal ortam da sanatçıların geleneksel sergilerde yeterince önemli görülmeyen gündelik konulara yönelmesinin arka planını oluşturdu.\n\nGustave Courbet, taşra halkına ve sıradan olaylara, daha önce çoğunlukla tarihsel konulara ayrılan büyük ve ciddi resimsel anlatımı uyguladı. 1855 Paris sergisinde bazı önemli eserleri reddedilince bağımsız bir sergi düzenledi. Jean-François Millet kırsal yaşamı ve emeği, Honoré Daumier ise kent yaşamındaki toplumsal gerilimleri resmetti. Bu sanatçıların yöntemleri birbirinin aynısı değildi: Millet'nin anlatımı Courbet'ninkinden daha idealize olabiliyordu.\n\nRealizmin tarihsel önemi, resmin görüntüleri ne kadar inandırıcı aktardığı kadar, hangi yaşamların ve deneyimlerin resme değer görüldüğüyle de ilgilidir. Dolayısıyla başka bir yüzyıldan son derece gerçekçi bir portre, tek başına 19. yüzyıl Realizmine ait sayılmaz."
+      },
+      "legacy": {
+        "en": "Manet and the Impressionists inherited an interest in contemporary life, but developed different pictorial priorities. Realist approaches remained important in later socially engaged art.",
+        "tr": "Manet ve Empresyonistler çağdaş yaşama yönelik ilgiyi devralırken farklı resimsel öncelikler geliştirdiler. Realist yaklaşımlar sonraki toplumsal içerikli sanatta da önemini korudu."
+      }
+    },
+    "Post-Impressionism": {
+      "name": {
+        "en": "Post-Impressionism",
+        "tr": "Post-Empresyonizm"
+      },
+      "approximate_period": {
+        "en": "Late 1880s–early 1900s",
+        "tr": "1880'lerin sonu–1900'lerin başı"
+      },
+      "origins": {
+        "en": "France; artists from several countries",
+        "tr": "Fransa; farklı ülkelerden sanatçılar"
+      },
+      "definition": {
+        "en": "A broad name for artists who moved beyond recording fleeting appearances toward more personal color, structure or symbolic meaning.",
+        "tr": "Geçici görsel izlenimleri kaydetmenin ötesine geçerek kişisel renk, yapı veya sembolik anlam geliştiren sanatçılar için kullanılan geniş bir ad."
+      },
+      "historical_context": {
+        "en": "Rather than a single organized style, it brings together distinct responses to Impressionism.",
+        "tr": "Tek bir örgütlü üsluptan ziyade Empresyonizme verilen farklı sanatsal yanıtları bir araya getirir."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Deliberate color choices and contrasts",
+          "Rhythmic brushwork, dots or broad color fields",
+          "Simplified contours or constructed volumes",
+          "Landscape, portrait or symbolic subject matter"
+        ],
+        "tr": [
+          "Bilinçli renk seçimleri ve karşıtlıklar",
+          "Ritmik fırça izleri, noktalar veya geniş renk alanları",
+          "Sadeleştirilmiş konturlar ya da inşa edilmiş hacimler",
+          "Manzara, portre veya simgesel konular"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "Late 1880s",
+          "description": {
+            "en": "Seurat, Gauguin, Van Gogh and Cézanne developed distinct artistic directions.",
+            "tr": "Seurat, Gauguin, Van Gogh ve Cézanne farklı sanatsal yönler geliştirdi."
+          }
+        },
+        {
+          "period": "1890s–1900s",
+          "description": {
+            "en": "Experiments with color, contour and pictorial structure became increasingly influential.",
+            "tr": "Renk, kontur ve resimsel yapı deneyleri giderek etkili oldu."
+          }
+        },
+        {
+          "period": "Early 20th century",
+          "description": {
+            "en": "Cézanne's structural investigations informed Cubist and other modern experiments.",
+            "tr": "Cézanne'ın yapısal araştırmaları Kübist ve diğer modern deneylere katkı sağladı."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Vincent van Gogh",
+        "Paul Cézanne",
+        "Paul Gauguin",
+        "Georges Seurat"
+      ],
+      "example_artwork": {
+        "title": "The Starry Night",
+        "artist": "Vincent van Gogh",
+        "date": "1889",
+        "collection": "MoMA",
+        "url": "https://www.moma.org/collection/works/79802",
+        "what_to_look_for": {
+          "en": "Follow the swirling sky, directional paint marks and strong contrasts.",
+          "tr": "Dönen gökyüzünü, yönlü boya izlerini ve güçlü karşıtlıkları izle."
+        }
+      },
+      "visitor_tip": {
+        "en": "Look at whether paint follows observed light or builds a distinct pictorial rhythm. Different Post-Impressionists used markedly different methods.",
+        "tr": "Boyanın gözlenen ışığı mı izlediğine yoksa kendine özgü resimsel bir ritim mi kurduğuna bak. Post-Empresyonistlerin yöntemleri birbirinden oldukça farklıdır."
+      },
+      "related_styles": [
+        "Impressionism",
+        "Expressionism",
+        "Realism"
+      ],
+      "distinguishing_note": {
+        "en": "Shared visible brushwork is insufficient; assess deliberate color and structural organization.",
+        "tr": "Ortak görünür fırça izleri yetersizdir; bilinçli renk seçimini ve yapısal düzenlemeyi incele."
+      },
+      "sources": [
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Post-Impressionism",
+          "url": "https://www.metmuseum.org/it/essays/post-impressionism"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Paul Cézanne (1839–1906)",
+          "url": "https://www.metmuseum.org/essays/paul-cezanne-1839-1906"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Post-Impressionism: legacy",
+          "url": "https://www.metmuseum.org/de/essays/post-impressionism"
+        }
+      ],
+      "history_relationship_type": "reaction_and_continuity",
+      "reaction_to": {
+        "en": "Post-Impressionism developed out of Impressionism while questioning whether optical appearance and transient light were enough. Different painters pursued different alternatives.",
+        "tr": "Post-Empresyonizm, Empresyonizmden beslenirken geçici ışığı ve optik görünümü aktarmanın yeterli olup olmadığını sorguladı. Sanatçılar bu soruya farklı yollarla yanıt verdi."
+      },
+      "detailed_history": {
+        "en": "During the late 1880s, a number of artists who had learned from Impressionist painting began to explore what else color and form could accomplish. They retained its permission to experiment but did not share a single manifesto or uniform style. Post-Impressionism is a historical grouping of these distinct investigations.\n\nGeorges Seurat arranged touches of color with systematic attention to optical effects. Paul Cézanne investigated structure and volume through relationships between colored planes. Paul Gauguin used simplified shapes and strong areas of color to suggest ideas and feelings. Vincent van Gogh developed an especially directional and rhythmic handling of paint, using color expressively.\n\nThese differences explain why the category can be visually difficult to classify: a Cézanne landscape, a Seurat scene and a Van Gogh portrait may have little immediate resemblance. Their common historical importance is the move toward increasingly personal artistic systems rather than a shared brushstroke.",
+        "tr": "1880'lerin sonlarında Empresyonist resimden öğrenmiş bazı sanatçılar, renk ve biçimin yalnızca görülen dünyanın ışık koşullarını aktarmaktan daha fazlasını yapabileceğini araştırmaya başladılar. Empresyonizmin deney yapma özgürlüğünü korudular fakat tek bir manifesto veya ortak resim tekniği çevresinde birleşmediler. Post-Empresyonizm, tarihsel olarak bu farklı arayışları bir arada tanımlayan bir kavramdır.\n\nGeorges Seurat renk dokunuşlarını optik etkileri gözeterek sistemli biçimde düzenledi. Paul Cézanne renk düzlemleri arasındaki ilişkilerle yapı ve hacmi araştırdı. Paul Gauguin sadeleştirilmiş biçimler ve güçlü renk bölgeleriyle düşünce ve duyguları çağrıştırdı. Vincent van Gogh ise yönlü, ritmik boya uygulaması geliştirerek rengi dışavurumcu biçimde kullandı.\n\nBu çeşitlilik, Post-Empresyonizmin görsel sınıflandırmada neden zor olabileceğini de açıklar: Bir Cézanne manzarası, Seurat sahnesi ve Van Gogh portresi birbirine hemen benzemeyebilir. Akımın ortak tarihsel önemi, tek tip bir fırça izi değil, sanatçıların giderek kişiselleşen resimsel sistemler kurmasıdır."
+      },
+      "legacy": {
+        "en": "These approaches informed later movements including Fauvism, Expressionism and Cubism, with Cézanne particularly important to structural experimentation.",
+        "tr": "Bu yaklaşımlar Fovizm, Dışavurumculuk ve Kübizm gibi sonraki hareketlere katkıda bulundu; Cézanne'ın yapısal araştırmaları özellikle etkiliydi."
+      }
+    },
+    "Rococo": {
+      "name": {
+        "en": "Rococo",
+        "tr": "Rokoko"
+      },
+      "approximate_period": {
+        "en": "Early–late 18th century; principal French phase in the first two thirds",
+        "tr": "18. yüzyılın başı–sonu; Fransa'da ağırlıkla ilk üçte ikisi"
+      },
+      "origins": {
+        "en": "France, especially Paris; spread across Europe",
+        "tr": "Fransa, özellikle Paris; Avrupa'ya yayıldı"
+      },
+      "definition": {
+        "en": "A decorative style associated with elegance, playful scenes and curving ornamental forms.",
+        "tr": "Zarafet, neşeli sahneler ve kıvrımlı süsleme biçimleriyle ilişkilendirilen dekoratif üslup."
+      },
+      "historical_context": {
+        "en": "Expanded across painting, interiors, furniture and other arts in elite eighteenth-century settings.",
+        "tr": "18. yüzyıl seçkin çevrelerinde resim, iç mekân, mobilya ve diğer sanatlara yayıldı."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Light or delicate palettes in many paintings",
+          "Curving ornamental elements and flowing compositions",
+          "Playful courtly, romantic or pastoral subjects",
+          "Soft modeling and stylish fabrics"
+        ],
+        "tr": [
+          "Pek çok resimde açık veya narin renk paletleri",
+          "Kıvrımlı süsler ve akıcı kompozisyonlar",
+          "Neşeli saray, aşk veya pastoral konular",
+          "Yumuşak hacimlendirme ve zarif kumaşlar"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "Early 1700s",
+          "description": {
+            "en": "The style developed in France and Watteau depicted refined outdoor gatherings.",
+            "tr": "Üslup Fransa'da gelişti; Watteau zarif açık hava buluşmalarını resmetti."
+          }
+        },
+        {
+          "period": "Mid-1700s",
+          "description": {
+            "en": "Boucher and other artists elaborated decorative and pastoral imagery.",
+            "tr": "Boucher ve diğer sanatçılar dekoratif ve pastoral imgeleri zenginleştirdi."
+          }
+        },
+        {
+          "period": "1760s–1770s",
+          "description": {
+            "en": "Fragonard developed playful scenes while classical restraint gained prominence.",
+            "tr": "Fragonard neşeli sahneler geliştirirken klasik sadelik önem kazandı."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Jean-Antoine Watteau",
+        "François Boucher",
+        "Jean-Honoré Fragonard"
+      ],
+      "example_artwork": {
+        "title": "The Swing",
+        "artist": "Jean-Honoré Fragonard",
+        "date": "c. 1767–1768",
+        "collection": "The Wallace Collection",
+        "url": "https://wallacelive.wallacecollection.org/eMP/eMuseumPlus?module=collection&objectId=65364&service=ExternalInterface",
+        "what_to_look_for": {
+          "en": "Observe the flowing pink dress and playful movement amid ornate surroundings.",
+          "tr": "Süslü çevre içinde akıcı pembe elbiseyi ve oyunlu hareketi izle."
+        }
+      },
+      "visitor_tip": {
+        "en": "Look for the interaction between decoration, curved shapes and the mood of the scene rather than pastel color alone.",
+        "tr": "Yalnızca pastel renge değil süsleme, kıvrımlı biçimler ve sahnenin ruh hâli arasındaki ilişkiye bak."
+      },
+      "related_styles": [
+        "Baroque",
+        "Art Nouveau (Modern)",
+        "Neoclassicism"
+      ],
+      "distinguishing_note": {
+        "en": "Rococo often favors ornamental lightness; Baroque commonly emphasizes theatrical movement and contrast.",
+        "tr": "Rokoko sıklıkla süslü hafifliği, Barok ise teatral hareket ve kontrastı öne çıkarır."
+      },
+      "sources": [
+        {
+          "organization": "National Galleries of Scotland",
+          "title": "Rococo",
+          "url": "https://www.nationalgalleries.org/art-and-artists/glossary-terms/rococo-0"
+        },
+        {
+          "organization": "National Gallery, London",
+          "title": "Rococo",
+          "url": "https://www.nationalgallery.org.uk/paintings/glossary/rococo"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "France, 1600–1800 A.D.",
+          "url": "https://82nd-and-fifth.metmuseum.org/toah/ht/09/euwf.html"
+        },
+        {
+          "organization": "National Gallery of Art",
+          "title": "The Inquiring Eye: Classical Mythology in European Art (Watteau)",
+          "url": "https://www.nga.gov/sites/default/files/migrate_images/content/dam/ngaweb/education/learning-resources/teaching-packets/pdfs/classical-mythology-tp.pdf#page=20"
+        }
+      ],
+      "history_relationship_type": "continuity_and_shift",
+      "reaction_to": {
+        "en": "Rococo grew from late Baroque decoration and represented a shift toward intimate, elegant settings. It was not a manifesto-based rejection of all Baroque art.",
+        "tr": "Rokoko, geç Barok süsleme anlayışından gelişerek daha mahrem ve zarif ortamlara yöneldi. Barok sanatın tamamını reddeden manifestolu bir tepki hareketi değildi."
+      },
+      "detailed_history": {
+        "en": "After Louis XIV died in 1715, elite French artistic life increasingly centered on more intimate living spaces and refined decoration. The grand ceremonial language associated with the preceding reign did not disappear, but interiors, furniture and painting developed a lighter and more flexible vocabulary. This became associated with the courtly culture of Louis XV.\n\nWatteau's gatherings in outdoor settings helped establish a taste for the elegant and imaginative. In the middle decades of the century, Boucher explored idealized pastoral and decorative subjects; Fragonard developed animated compositions with flowing movement and playful narrative. Ornamental curves and asymmetry could link painting to the design of the surrounding room.\n\nFrom the later eighteenth century, advocates of classical order questioned the Rococo taste for ornament and aristocratic leisure. Yet styles overlapped, and both grand history painting and lighter scenes continued to be produced.",
+        "tr": "1715'te XIV. Louis'nin ölümünden sonra Fransa'nın seçkin çevrelerinin sanat yaşamında daha mahrem mekânlar ve incelikli süslemeler önem kazandı. Önceki dönemin görkemli tören dili tamamen kaybolmadı; ancak resim, mobilya ve iç mekân tasarımında daha hafif ve esnek biçimler gelişti. Bu estetik özellikle XV. Louis döneminin saray kültürüyle ilişkilendirildi.\n\nWatteau'nun açık hava buluşmaları, zarif ve hayal gücüne dayalı sahnelere yönelik beğeninin oluşmasına katkıda bulundu. Yüzyılın ortasında Boucher idealize edilmiş pastoral ve dekoratif konulara yöneldi; Fragonard akıcı hareket ve oyunlu anlatımla canlı kompozisyonlar geliştirdi. Kıvrımlı süsler ve asimetrik düzenler, resmin bulunduğu odanın tasarımıyla da ilişki kurabiliyordu.\n\n18. yüzyılın ilerleyen bölümünde klasik düzeni savunanlar Rokokonun süsleme ve aristokratik eğlenceye yönelik beğenisini eleştirdiler. Neoklasisizm güç kazanırken üsluplar bir süre yan yana varlığını sürdürdü; geçiş ani ve her bölgede aynı değildi."
+      },
+      "legacy": {
+        "en": "Its legacy is especially visible in decorative arts and interiors. Late-eighteenth-century Neoclassicists positioned classical simplicity against its ornamental taste.",
+        "tr": "Etkisi özellikle dekoratif sanatlar ve iç mekânlarda görülür. 18. yüzyıl sonundaki Neoklasik sanat anlayışı, klasik sadeliği Rokokonun süsleme beğenisine karşı konumlandırdı."
+      }
+    },
+    "Symbolism": {
+      "name": {
+        "en": "Symbolism",
+        "tr": "Sembolizm"
+      },
+      "approximate_period": {
+        "en": "Late 19th century–early 20th century",
+        "tr": "19. yüzyıl sonu–20. yüzyıl başı"
+      },
+      "origins": {
+        "en": "France and Belgium; wider European development",
+        "tr": "Fransa ve Belçika; Avrupa genelinde gelişim"
+      },
+      "definition": {
+        "en": "Art that uses evocative imagery to express inner life, mysteries, myths and ideas rather than merely visible reality.",
+        "tr": "Yalnızca görünen dünyayı değil, iç yaşamı, gizemleri, mitleri ve düşünceleri çağrışımlı imgelerle anlatan sanat."
+      },
+      "historical_context": {
+        "en": "Artists questioned purely naturalistic representation and looked for visual ways to convey subjective experience.",
+        "tr": "Sanatçılar salt doğalcı betimlemeyi sorgulayarak öznel deneyimi görsel biçimde aktarmanın yollarını aradı."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Mythological, allegorical or fantastical imagery",
+          "Suggestive, often enigmatic atmosphere",
+          "Stylized figures or objects with possible meanings",
+          "Palettes chosen for mood rather than observation alone"
+        ],
+        "tr": [
+          "Mitolojik, alegorik veya fantastik imgeler",
+          "Çağrışımlı ve çoğu kez gizemli atmosfer",
+          "Anlam taşıyabilen stilize figür veya nesneler",
+          "Yalnız gözleme değil ruh hâline göre seçilen renkler"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "1860s–1870s",
+          "description": {
+            "en": "Painters such as Moreau provided important precedents.",
+            "tr": "Moreau gibi ressamlar önemli öncüller oluşturdu."
+          }
+        },
+        {
+          "period": "1886",
+          "description": {
+            "en": "Jean Moréas articulated a Symbolist literary program.",
+            "tr": "Jean Moréas Sembolist edebî programı ortaya koydu."
+          }
+        },
+        {
+          "period": "1890s–1910s",
+          "description": {
+            "en": "Artists including Redon continued to explore visionary imagery and inner experience.",
+            "tr": "Redon gibi sanatçılar düşsel imgeleri ve iç deneyimi araştırmayı sürdürdü."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Gustave Moreau",
+        "Odilon Redon",
+        "Paul Gauguin"
+      ],
+      "example_artwork": {
+        "title": "The Cyclops",
+        "artist": "Odilon Redon",
+        "date": "c. 1914",
+        "collection": "Kröller-Müller Museum",
+        "url": "https://www.krollermuller.nl/en/collection/odilon-redon-the-cyclops-km-103-098",
+        "what_to_look_for": {
+          "en": "The enormous eye and sleeping figure turn a myth into an evocative psychological image.",
+          "tr": "Dev göz ve uyuyan figür miti çağrışımlı, psikolojik bir imgeye dönüştürür."
+        }
+      },
+      "visitor_tip": {
+        "en": "Try to identify objects or figures that might suggest a second meaning; do not assume a single interpretation is certain.",
+        "tr": "İkinci bir anlam çağrıştırabilecek nesne veya figürleri bulmaya çalış; tek bir yorumun kesin olduğunu varsayma."
+      },
+      "related_styles": [
+        "Surrealism",
+        "Art Nouveau (Modern)"
+      ],
+      "distinguishing_note": {
+        "en": "Symbolist imagery often foregrounds meaning and atmosphere rather than a purely decorative pattern.",
+        "tr": "Sembolist imgeler salt dekoratif desen yerine çoğunlukla anlam ve atmosferi öne çıkarır."
+      },
+      "sources": [
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "France, 1800–1900 A.D. (Symbolist context)",
+          "url": "https://www.metmuseum.org/pt/toah/ht/10/euwf"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Oedipus and the Sphinx",
+          "url": "https://www.metmuseum.org/art/collection/search/437153"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Symbolism",
+          "url": "https://www.metmuseum.org/it/essays/symbolism"
+        },
+        {
+          "organization": "Kröller-Müller Museum",
+          "title": "The Cyclops",
+          "url": "https://www.krollermuller.nl/en/collection/odilon-redon-the-cyclops-km-103-098"
+        }
+      ],
+      "history_relationship_type": "reaction",
+      "reaction_to": {
+        "en": "Symbolism questioned naturalism, materialism and the strongly observational orientation associated with Realism and Impressionism. It favored suggestion, imagination and ideas.",
+        "tr": "Sembolizm, doğalcılığa, materyalist düşünceye ve Realizm ile Empresyonizmle ilişkilendirilen güçlü gözlemci yönelime karşı çıktı. Çağrışımı, hayal gücünü ve düşünceleri öne çıkardı."
+      },
+      "detailed_history": {
+        "en": "The origins of Symbolism lie partly in literature and partly in visual art that had already explored myth and mystery. In 1886, Jean Moréas published a literary manifesto advocating a subjective approach to expression. Painters with comparable interests took multiple approaches rather than following a common technique.\n\nGustave Moreau's earlier mythological pictures were important precedents; his figures and objects could invite layered interpretations. Odilon Redon developed visionary images, working with both dark graphic media and luminous colors. Gauguin and associated painters used simplified forms and striking color arrangements to communicate ideas beyond straightforward description.\n\nAs the century turned, Symbolist imagery often intersected with decorative modern styles such as Art Nouveau. Its interest in dreams and the inner world also anticipated concerns later explored by Surrealism. This does not make every fantastic image Symbolist: the interpretation depends on the work and its historical context.",
+        "tr": "Sembolizmin kökenleri hem edebiyatta hem de mit ve gizemle ilgilenmiş daha erken görsel sanatlarda aranabilir. Jean Moréas, 1886'da öznel ifadeyi savunan bir edebiyat manifestosu yayımladı. Benzer ilgilere sahip ressamlar, tek bir tekniği benimsemek yerine farklı resimsel yollar geliştirdiler.\n\nGustave Moreau'nun daha erken tarihli mitolojik resimleri önemli öncüller oluşturdu; figür ve nesneleri katmanlı yorumlara açıktı. Odilon Redon hem karanlık grafik tekniklerle hem aydınlık renklerle düşsel imgeler geliştirdi. Gauguin ve benzer arayıştaki ressamlar ise sadeleştirilmiş biçimleri ve çarpıcı renk düzenlerini, doğrudan betimlemenin ötesindeki fikirleri aktarabilmek için kullandılar.\n\nYüzyıl değişirken Sembolist imgeler, Art Nouveau gibi dekoratif modern üsluplarla sık sık kesişti. Rüyaya ve iç dünyaya yönelik ilgi daha sonra Sürrealizmin araştıracağı bazı konuları da önceden haber verdi. Ancak her fantastik görüntü Sembolist değildir; yorum eserin tarihsel bağlamına ve anlatımına dayanmalıdır."
+      },
+      "legacy": {
+        "en": "Its emphasis on subjective imagery and symbolic color helped shape several modern artistic tendencies. Visually, Symbolism can overlap with Post-Impressionism, Art Nouveau and later Surrealism.",
+        "tr": "Öznel imgeleri ve simgesel renkleri öne çıkarması çeşitli modern sanat eğilimlerini besledi. Görsel olarak Post-Empresyonizm, Art Nouveau ve daha sonraki Sürrealizmle kesişebilir."
+      }
+    },
+    "Art Nouveau (Modern)": {
+      "name": {
+        "en": "Art Nouveau (Modern)",
+        "tr": "Art Nouveau (Yeni Sanat)"
+      },
+      "approximate_period": {
+        "en": "1880s–early 1910s",
+        "tr": "1880'ler–1910'ların başı"
+      },
+      "origins": {
+        "en": "Europe and North America; notable centers in Brussels, Paris and Vienna",
+        "tr": "Avrupa ve Kuzey Amerika; Brüksel, Paris ve Viyana önemli merkezler"
+      },
+      "definition": {
+        "en": "An international style that integrated art and design using organic curves, stylized motifs and decorative surfaces.",
+        "tr": "Organik kıvrımlar, stilize motifler ve dekoratif yüzeylerle sanat ve tasarımı birleştiren uluslararası üslup."
+      },
+      "historical_context": {
+        "en": "It challenged the separation between fine art and craft and developed through painting, applied art, architecture and design.",
+        "tr": "Güzel sanatlarla zanaat arasındaki ayrımı sorguladı; resim, uygulamalı sanat, mimarlık ve tasarımda gelişti."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Flowing organic lines and plantlike motifs",
+          "Decorative patterns integrated with figures",
+          "Flat areas or emphatic outlines in many works",
+          "Rhythmic surface design"
+        ],
+        "tr": [
+          "Akıcı organik çizgiler ve bitkisel motifler",
+          "Figürlerle bütünleşen dekoratif desenler",
+          "Pek çok eserde düz alanlar veya belirgin konturlar",
+          "Ritmik yüzey düzeni"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "1880s",
+          "description": {
+            "en": "The name emerged amid Belgian artistic reform efforts.",
+            "tr": "Adı Belçika'daki sanatsal reform arayışları sırasında ortaya çıktı."
+          }
+        },
+        {
+          "period": "1890s",
+          "description": {
+            "en": "Artists and designers developed integrated decorative environments across Europe.",
+            "tr": "Sanatçı ve tasarımcılar Avrupa'da bütünleşik dekoratif ortamlar geliştirdi."
+          }
+        },
+        {
+          "period": "1900s–early 1910s",
+          "description": {
+            "en": "Viennese and other variants explored geometric and highly patterned forms.",
+            "tr": "Viyana ve diğer yerel yorumlar geometrik ve yoğun desenli biçimler araştırdı."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Gustav Klimt",
+        "Alphonse Mucha",
+        "Henry van de Velde"
+      ],
+      "example_artwork": {
+        "title": "The Kiss (Lovers)",
+        "artist": "Gustav Klimt",
+        "date": "c. 1907–1909",
+        "collection": "Belvedere, Vienna",
+        "url": "https://www.belvedere.at/en/press/klimt-collection-belvedere",
+        "what_to_look_for": {
+          "en": "Notice how the richly patterned garments and surface ornament merge with the figures; the work also has Symbolist associations.",
+          "tr": "Yoğun desenli giysiler ve yüzey süslerinin figürlerle nasıl birleştiğine bak; eser Sembolizmle de ilişkilidir."
+        }
+      },
+      "visitor_tip": {
+        "en": "Follow the contours and repeating motifs across the surface. Compare areas of flat ornament and modeled form.",
+        "tr": "Yüzey boyunca konturları ve tekrarlanan motifleri izle. Düz süsleme alanlarıyla hacimlendirilmiş biçimleri karşılaştır."
+      },
+      "related_styles": [
+        "Symbolism",
+        "Rococo"
+      ],
+      "distinguishing_note": {
+        "en": "Art Nouveau gives exceptional importance to integrated line and ornament; thematic symbolism can coexist.",
+        "tr": "Art Nouveau bütünleşik çizgi ve süslemeye özel önem verir; tematik sembolizm birlikte bulunabilir."
+      },
+      "sources": [
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Art Nouveau",
+          "url": "https://www.metmuseum.org/it/essays/art-nouveau"
+        },
+        {
+          "organization": "Belvedere",
+          "title": "Viennese Modernism / Klimt's Golden Period",
+          "url": "https://www.belvedere.at/sites/default/files/2025-11/PM_WienerModerne_EN.pdf#page=8"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "France, 1800–1900 A.D. (Maison de l'Art Nouveau)",
+          "url": "https://www.metmuseum.org/fr/toah/ht/10/euwf.html"
+        }
+      ],
+      "history_relationship_type": "reaction_and_reform",
+      "reaction_to": {
+        "en": "Art Nouveau sought an alternative to copying historical decorative styles and to separating fine art from craft. It drew inspiration from the Arts and Crafts movement and Japanese art rather than rejecting decoration.",
+        "tr": "Art Nouveau, geçmiş dekoratif üslupları taklit etmeye ve güzel sanatlarla zanaatı birbirinden ayırmaya alternatif aradı. Süslemeyi reddetmek yerine Arts and Crafts hareketinden ve Japon sanatından esinlendi."
+      },
+      "detailed_history": {
+        "en": "In the late nineteenth century, artists and designers reconsidered how beauty could be integrated into ordinary environments. The Arts and Crafts tradition emphasized the relationship between designing and making, while imported Japanese prints encouraged European artists to rethink line, contour and the arrangement of flat surfaces.\n\nThe term appeared in Belgium in the 1880s. In 1895, Siegfried Bing's Maison de l'Art Nouveau in Paris became an important showcase for new approaches to design. The style spread across national borders and across media, from graphic posters to buildings, furniture and painting. Botanical forms and studies of nature helped shape its characteristic curving lines.\n\nRegional variants were not identical. For example, the highly patterned works associated with Viennese Modernism could combine organic ornament and geometric structures. Klimt's painting demonstrates how decoration can be part of the subject's meaning rather than merely an added frame.",
+        "tr": "19. yüzyıl sonlarında sanatçılar ve tasarımcılar, estetik deneyimin gündelik yaşam alanlarına nasıl katılabileceğini yeniden düşündüler. Arts and Crafts geleneği tasarlama ile üretme arasındaki ilişkiyi vurgularken Japon baskılarının Avrupa'da tanınması çizginin, konturun ve düz yüzey düzeninin yeniden değerlendirilmesini sağladı.\n\nAkımın adı 1880'lerde Belçika'da kullanılmaya başlandı. 1895'te Siegfried Bing'in Paris'teki Maison de l'Art Nouveau adlı mağazası yeni tasarım yaklaşımlarının önemli bir sergileme alanı oldu. Üslup ülkeler ve sanat dalları arasında yayılarak afişten mimariye, mobilyadan resme kadar uzandı. Bitkisel yapılar ve doğa incelemeleri karakteristik akıcı çizgilerin gelişmesine katkıda bulundu.\n\nYerel yorumlar birbirinin aynısı değildi. Örneğin Viyana Modernizmiyle ilişkilendirilen yoğun desenli çalışmalar organik süslemeyi geometrik yapılarla birleştirebiliyordu. Klimt'in resimleri, süslemenin yalnızca sonradan eklenen bir çerçeve değil, konunun anlamına katılan bir unsur olabileceğini gösterir."
+      },
+      "legacy": {
+        "en": "Art Nouveau demonstrated that architecture, graphics, objects and fine art could form a coordinated aesthetic environment. Its line and pattern vocabulary remains recognizable in visual design.",
+        "tr": "Art Nouveau, mimarlık, grafik, nesne tasarımı ve güzel sanatların ortak bir estetik ortam oluşturabileceğini gösterdi. Çizgi ve desen anlayışı görsel tasarımda tanınabilirliğini korur."
+      }
+    },
+    "Abstract Expressionism": {
+      "name": {
+        "en": "Abstract Expressionism",
+        "tr": "Soyut Dışavurumculuk"
+      },
+      "approximate_period": {
+        "en": "1940s–1950s; continued influence",
+        "tr": "1940'lar–1950'ler; etkisi sürer"
+      },
+      "origins": {
+        "en": "New York, United States",
+        "tr": "New York, ABD"
+      },
+      "definition": {
+        "en": "A diverse movement exploring personal expression through large-scale abstract painting, gesture and fields of color.",
+        "tr": "Büyük ölçekli soyut resim, jest ve renk alanlarıyla kişisel ifadeyi araştıran çeşitli bir sanat hareketi."
+      },
+      "historical_context": {
+        "en": "It made postwar New York a major center of international modern art.",
+        "tr": "Savaş sonrası New York'u uluslararası modern sanatın önemli merkezlerinden biri hâline getirdi."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Gestural lines, poured paint or broad color fields",
+          "Often nonrepresentational composition",
+          "Texture, scale and material presence",
+          "Varied balance between active marks and quiet expanses"
+        ],
+        "tr": [
+          "Jestsel çizgiler, akıtılan boya veya geniş renk alanları",
+          "Çoğu zaman nesne betimlemeyen kompozisyon",
+          "Doku, ölçek ve malzemenin varlığı",
+          "Hareketli izlerle sakin alanlar arasında farklı dengeler"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "1940s",
+          "description": {
+            "en": "Artists developed individual abstract approaches in New York.",
+            "tr": "Sanatçılar New York'ta kişisel soyut yaklaşımlar geliştirdi."
+          }
+        },
+        {
+          "period": "1950s",
+          "description": {
+            "en": "Large gestural canvases and expansive color-focused paintings became influential.",
+            "tr": "Büyük jestsel tuvaller ve renk odaklı geniş resimler etkili oldu."
+          }
+        },
+        {
+          "period": "Late 1950s onward",
+          "description": {
+            "en": "Further experiments with materials, paint application and abstraction continued.",
+            "tr": "Malzeme, boya uygulaması ve soyutlama deneyleri sürdü."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Jackson Pollock",
+        "Lee Krasner",
+        "Mark Rothko",
+        "Barnett Newman",
+        "Willem de Kooning"
+      ],
+      "example_artwork": {
+        "title": "One: Number 31, 1950",
+        "artist": "Jackson Pollock",
+        "date": "1950",
+        "collection": "MoMA",
+        "url": "https://www.moma.org/collection/works/78386/",
+        "what_to_look_for": {
+          "en": "Trace the layered paint trails and broader areas of color across the entire canvas.",
+          "tr": "Tüm tuval boyunca katmanlı boya izlerini ve geniş renk alanlarını takip et."
+        }
+      },
+      "visitor_tip": {
+        "en": "Step back to appreciate the overall arrangement, then approach to see individual gestures and paint layers. Size matters but cannot be measured from an unscaled photo.",
+        "tr": "Genel düzen için uzaktan bak, sonra tek tek jestleri ve boya katmanlarını incele. Ölçek önemlidir ancak referanssız fotoğraftan ölçülemez."
+      },
+      "related_styles": [
+        "Expressionism",
+        "Surrealism"
+      ],
+      "distinguishing_note": {
+        "en": "Expressionism often retains recognizable distorted figures, while many Abstract Expressionist works explore nonrepresentational structures; exceptions exist.",
+        "tr": "Dışavurumculuk çoğunlukla tanınabilir fakat çarpıtılmış figürleri korur; birçok Soyut Dışavurumcu eser nesnesiz yapıları araştırır. İstisnalar vardır."
+      },
+      "sources": [
+        {
+          "organization": "MoMA",
+          "title": "Abstract Expressionism",
+          "url": "https://www.moma.org/collection/terms/abstract-expressionism"
+        },
+        {
+          "organization": "MoMA",
+          "title": "The Processes and Materials of Abstract Expressionist Painting",
+          "url": "https://www.moma.org/collection/terms/abstract-expressionism/the-processes-and-materials-of-abstract-expressionist-painting"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Abstract Expressionism",
+          "url": "https://www.metmuseum.org/it/essays/abstract-expressionism"
+        },
+        {
+          "organization": "MoMA",
+          "title": "Postwar New York",
+          "url": "https://www.moma.org/calendar/galleries/5941"
+        }
+      ],
+      "history_relationship_type": "reaction_and_continuity",
+      "reaction_to": {
+        "en": "Abstract Expressionism questioned the need for painting to represent recognizable objects. It drew on European modernism and Surrealist experimentation rather than constituting a direct rejection of historical Expressionism.",
+        "tr": "Soyut Dışavurumculuk resmin tanınabilir nesneleri betimlemek zorunda olup olmadığını sorguladı. Tarihsel Dışavurumculuğun doğrudan reddi değil, Avrupa modernizmi ve Sürrealist deneylerle bağlantılı bir gelişimdi."
+      },
+      "detailed_history": {
+        "en": "Abstract Expressionism developed in the United States during the 1940s and became internationally prominent after the Second World War. Artists in New York searched for a painting language capable of carrying intense experiences without necessarily telling a recognizable story. Surrealist interest in spontaneous marks and the unconscious contributed to some of their experiments.\n\nBy the late 1940s and 1950s, Jackson Pollock and other painters investigated the physical act of applying paint, including painting on canvases laid on the floor. Other artists, such as Mark Rothko and Barnett Newman, explored the effects of expansive color and simplified arrangements. Monumental scale made the meeting between viewer and painting especially important.\n\nThe category is therefore broad: vigorous marks, quiet fields of color and occasional recognizable elements can belong to the same historical movement. Paint, its application and its spatial presence became central parts of the artistic experience.",
+        "tr": "Soyut Dışavurumculuk 1940'larda Amerika Birleşik Devletleri'nde gelişti ve İkinci Dünya Savaşı sonrasında uluslararası önem kazandı. New York'taki sanatçılar, mutlaka tanınabilir bir hikâye anlatmadan yoğun insan deneyimlerini aktarabilecek bir resim dili aradılar. Sürrealistlerin kendiliğinden oluşan izlere ve bilinçdışına duyduğu ilgi, bazı deneylerine katkıda bulundu.\n\n1940'ların sonu ve 1950'lerde Jackson Pollock ve başka ressamlar, tuvali yere sererek çalışma dâhil boyayı uygulamanın fiziksel hareketini araştırdılar. Mark Rothko ve Barnett Newman gibi sanatçılar ise geniş renk alanlarının ve sadeleştirilmiş düzenlerin etkilerini incelediler. Büyük tuvaller, izleyici ile eser arasındaki fiziksel karşılaşmayı özellikle önemli hâle getirdi.\n\nBu nedenle kategori geniştir: Hareketli boya izleri, sakin renk bölgeleri ve kimi zaman tanınabilir öğeler aynı tarihsel hareket içinde yer alabilir. Boyanın kendisi, uygulanış biçimi ve mekânsal varlığı resim deneyiminin merkezine taşındı."
+      },
+      "legacy": {
+        "en": "The movement helped establish New York as a major international art center and broadened possibilities for abstraction, materials and scale. Its different branches opened multiple routes for later abstract painting.",
+        "tr": "Akım New York'un uluslararası önemli bir sanat merkezi hâline gelmesine katkıda bulundu; soyutlama, malzeme ve ölçek olanaklarını genişletti. Farklı kolları sonraki soyut resim için yeni yollar açtı."
+      }
+    },
+    "Impressionism": {
+      "name": {
+        "en": "Impressionism",
+        "tr": "Empresyonizm (İzlenimcilik)"
+      },
+      "approximate_period": {
+        "en": "1860s–1880s; independent group exhibitions 1874–1886",
+        "tr": "1860'lar–1880'ler; bağımsız grup sergileri 1874–1886"
+      },
+      "origins": {
+        "en": "France, particularly Paris and its surroundings",
+        "tr": "Fransa, özellikle Paris ve çevresi"
+      },
+      "definition": {
+        "en": "A movement interested in momentary visual impressions, changing light and contemporary life rather than a uniformly polished finish.",
+        "tr": "Tekdüze kusursuz bir bitiriş yerine anlık görsel izlenimler, değişen ışık ve çağdaş yaşamla ilgilenen akım."
+      },
+      "historical_context": {
+        "en": "Independent exhibitions challenged the authority of the official Paris Salon.",
+        "tr": "Bağımsız sergiler Paris'teki resmî Salon'un otoritesine meydan okudu."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Visible, often discrete brush marks",
+          "Colors placed side by side to suggest light",
+          "Atmosphere, reflections and changing weather",
+          "Modern leisure, city life and landscapes"
+        ],
+        "tr": [
+          "Görünür, çoğu zaman ayrı ayrı fırça izleri",
+          "Işığı çağrıştırmak için yan yana konmuş renkler",
+          "Atmosfer, yansımalar ve değişen hava",
+          "Modern boş zamanlar, kent yaşamı ve manzaralar"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "1860s–early 1870s",
+          "description": {
+            "en": "Artists explored contemporary subjects and outdoor observation.",
+            "tr": "Sanatçılar çağdaş konuları ve açık havada gözlemi araştırdı."
+          }
+        },
+        {
+          "period": "1874",
+          "description": {
+            "en": "The first independent group exhibition took place in Paris.",
+            "tr": "İlk bağımsız grup sergisi Paris'te gerçekleşti."
+          }
+        },
+        {
+          "period": "1880s",
+          "description": {
+            "en": "The group diversified, and new experiments challenged its optical approach.",
+            "tr": "Grup çeşitlendi; yeni deneyler optik yaklaşımını sorguladı."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Claude Monet",
+        "Camille Pissarro",
+        "Edgar Degas",
+        "Pierre-Auguste Renoir",
+        "Berthe Morisot"
+      ],
+      "example_artwork": {
+        "title": "Impression, Sunrise",
+        "artist": "Claude Monet",
+        "date": "1872",
+        "collection": "Musée Marmottan Monet",
+        "url": "https://www.marmottan.fr/en/notice/4014/",
+        "what_to_look_for": {
+          "en": "Look at the misty harbor, orange sun and reflections rather than sharply outlined objects.",
+          "tr": "Keskin konturlu nesneler yerine sisli limana, turuncu güneşe ve yansımalara bak."
+        }
+      },
+      "visitor_tip": {
+        "en": "Compare the painting from near and far: separate touches of color may blend into an atmospheric impression at a distance.",
+        "tr": "Resme yakından ve uzaktan bak: ayrı renk dokunuşları uzaktan atmosferik bir izlenime dönüşebilir."
+      },
+      "related_styles": [
+        "Post-Impressionism",
+        "Realism"
+      ],
+      "distinguishing_note": {
+        "en": "The momentary effect of light is a useful clue, not a universal rule; compare deliberate structure in Post-Impressionism.",
+        "tr": "Anlık ışık etkisi yararlı bir ipucudur, evrensel kural değildir; Post-Empresyonizmdeki bilinçli yapılandırmayla karşılaştır."
+      },
+      "sources": [
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Impressionism: Art and Modernity",
+          "url": "https://www.metmuseum.org/ja/essays/impressionism-art-and-modernity"
+        },
+        {
+          "organization": "Musée Marmottan Monet",
+          "title": "Impression, Sunrise",
+          "url": "https://www.marmottan.fr/en/notice/4014/"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Post-Impressionism",
+          "url": "https://www.metmuseum.org/it/essays/post-impressionism"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Nineteenth-Century French Realism",
+          "url": "https://www.metmuseum.org/essays/nineteenth-century-french-realism"
+        }
+      ],
+      "history_relationship_type": "reaction_and_continuity",
+      "reaction_to": {
+        "en": "Impressionism challenged the practices and authority of academic Salon painting, especially its polished finish and conventional hierarchy of subjects. It continued Realism's interest in modern life.",
+        "tr": "Empresyonizm, akademik Salon resminin otoritesini, kusursuz bitiriş anlayışını ve geleneksel konu hiyerarşisini sorguladı. Realizmin modern yaşama yönelik ilgisini sürdürdü."
+      },
+      "detailed_history": {
+        "en": "In the 1860s and early 1870s, French painters explored new ways to show the appearance of contemporary life. Instead of completing every outline to an academic standard, many became interested in changing illumination, reflections, weather and the way color is perceived. Landscapes and newly developing urban environments offered many opportunities to investigate these effects.\n\nIn 1874 a group including Monet, Pissarro and Degas arranged an independent exhibition in Paris outside the official Salon system. Their approaches were diverse, but the seemingly unfinished surfaces of several works challenged established expectations. Monet's Impression, Sunrise, painted in 1872, became closely associated with the name of the movement.\n\nLater exhibitions revealed increasing differences between the artists. Some continued to examine variations in light, while others developed more deliberate structures or symbolic color. The importance of Impressionism was its permission to treat changing visual experience as a worthy subject in itself, helping create conditions for later modern painting.",
+        "tr": "1860'larda ve 1870'lerin başında Fransız ressamlar çağdaş yaşamın görünüşünü aktarmanın yeni yollarını araştırdılar. Her konturu akademik standartlara uygun biçimde tamamlamak yerine birçok sanatçı değişen ışığa, yansımalara, hava koşullarına ve rengin nasıl algılandığına ilgi duydu. Manzaralar ve gelişen kent çevreleri bu etkileri incelemek için çok sayıda olanak sağladı.\n\n1874'te Monet, Pissarro ve Degas'nın da yer aldığı bir grup Paris'te resmî Salon sistemi dışında bağımsız bir sergi düzenledi. Sanatçıların yaklaşımları farklı olsa da bazı eserlerin bitirilmemiş gibi görünen yüzeyleri yerleşik beklentilere meydan okudu. Monet'nin 1872 tarihli İzlenim, Gündoğumu tablosu hareketin adıyla yakından ilişkilendirildi.\n\nSonraki sergiler sanatçılar arasındaki farklılıkların arttığını ortaya koydu. Kimi ressamlar ışığın değişimlerini araştırmayı sürdürürken diğerleri daha bilinçli yapılar veya simgesel renkler geliştirdi. Empresyonizmin tarihsel önemi değişen görsel deneyimi başlı başına değerli bir konu hâline getirmesi ve sonraki modern resim için yeni olanaklar yaratmasıdır."
+      },
+      "legacy": {
+        "en": "Post-Impressionist painters built on its experiments while exploring further uses of color, structure and expression.",
+        "tr": "Post-Empresyonist ressamlar, renk, yapı ve ifade için yeni olanaklar araştırırken Empresyonizmin deneylerini temel aldılar."
+      }
+    },
+    "Neoclassicism": {
+      "name": {
+        "en": "Neoclassicism",
+        "tr": "Neoklasisizm"
+      },
+      "approximate_period": {
+        "en": "Mid-18th–early 19th century",
+        "tr": "18. yüzyıl ortası–19. yüzyıl başı"
+      },
+      "origins": {
+        "en": "European artistic centers, especially Rome and Paris",
+        "tr": "Avrupa sanat merkezleri, özellikle Roma ve Paris"
+      },
+      "definition": {
+        "en": "A revival of classical ideals that emphasized ordered compositions, balance and lessons drawn from ancient Greece and Rome.",
+        "tr": "Düzenli kompozisyonları, dengeyi ve Antik Yunan ile Roma'dan alınan örnekleri önemseyen klasik ideallerin canlanması."
+      },
+      "historical_context": {
+        "en": "Archaeological discoveries and renewed study of antiquity helped shape a taste for clarity and proportion.",
+        "tr": "Arkeolojik keşifler ve antikçağın yeniden incelenmesi açıklık ve oran anlayışını biçimlendirdi."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Clear contours and controlled modeling",
+          "Balanced, often frieze-like arrangements",
+          "Classical architecture, clothing or mythology",
+          "Idealized figures and moral or civic narratives"
+        ],
+        "tr": [
+          "Belirgin konturlar ve kontrollü hacimlendirme",
+          "Dengeli, çoğu kez friz benzeri düzenler",
+          "Klasik mimari, giysi veya mitoloji",
+          "İdealize figürler ve ahlaki ya da yurttaşlık anlatıları"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "Mid-1700s",
+          "description": {
+            "en": "Ancient art and archaeological discoveries attracted increased interest.",
+            "tr": "Antik sanat ve arkeolojik keşifler artan ilgi gördü."
+          }
+        },
+        {
+          "period": "1780s–1790s",
+          "description": {
+            "en": "Jacques-Louis David used classical subjects and rigorous composition.",
+            "tr": "Jacques-Louis David klasik konuları ve titiz kompozisyonu kullandı."
+          }
+        },
+        {
+          "period": "Early 1800s",
+          "description": {
+            "en": "Classical approaches continued as Romantic tendencies grew.",
+            "tr": "Romantik eğilimler büyürken klasik yaklaşımlar sürdü."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Jacques-Louis David",
+        "Jean-Auguste-Dominique Ingres",
+        "Giovanni Paolo Panini"
+      ],
+      "example_artwork": {
+        "title": "Oath of the Horatii",
+        "artist": "Jacques-Louis David",
+        "date": "1784",
+        "collection": "Musée du Louvre",
+        "url": "https://collections.louvre.fr/ark%3A/53355/cl010062239",
+        "what_to_look_for": {
+          "en": "Observe the aligned architectural arches and the contrasting groups of figures.",
+          "tr": "Sıralı mimari kemerlere ve karşıt figür gruplarına dikkat et."
+        }
+      },
+      "visitor_tip": {
+        "en": "Look for how straight lines, repeated elements and clearly organized poses guide the eye.",
+        "tr": "Düz çizgilerin, tekrarlanan öğelerin ve açıkça düzenlenmiş duruşların gözü nasıl yönlendirdiğine bak."
+      },
+      "related_styles": [
+        "Romanticism",
+        "Baroque",
+        "Rococo"
+      ],
+      "distinguishing_note": {
+        "en": "Classical subject matter is shared by several movements; controlled organization and idealized form are better combined clues.",
+        "tr": "Klasik konular çeşitli akımlarda ortaktır; kontrollü düzen ve idealize biçim birlikte daha iyi ipucudur."
+      },
+      "sources": [
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Neoclassicism",
+          "url": "https://www.metmuseum.org/ko/essays/neoclassicism"
+        },
+        {
+          "organization": "Smarthistory",
+          "title": "Jacques-Louis David, Oath of the Horatii",
+          "url": "https://smarthistory.org/jacques-louis-david-oath-of-the-horatii/"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Romanticism",
+          "url": "https://www.metmuseum.org/de/essays/romanticism"
+        }
+      ],
+      "history_relationship_type": "reaction_and_revival",
+      "reaction_to": {
+        "en": "Neoclassicism revived principles associated with classical antiquity and developed in contrast to the ornamental taste of late Baroque and Rococo. It also responded to renewed archaeological and intellectual interest in antiquity.",
+        "tr": "Neoklasisizm, antikçağla ilişkilendirilen ilkeleri yeniden canlandırarak geç Barok ve Rokokonun süslemeci beğenisine karşı gelişti. Aynı zamanda antikçağa yönelik arkeolojik ve düşünsel ilginin artmasına yanıt verdi."
+      },
+      "detailed_history": {
+        "en": "During the eighteenth century, European interest in the art and culture of ancient Greece and Rome intensified. Archaeological discoveries and the study of ancient monuments encouraged collectors, architects and painters to value proportion and clarity. Knowledge of antiquity was also transmitted through earlier Renaissance and classical painting.\n\nIn France, the resulting preference for controlled composition and clearly formed figures offered a contrast to the Rococo subjects and fluid ornament popular with elite patrons. Jacques-Louis David's Oath of the Horatii, exhibited in 1785, gave a Roman story a rigorous arrangement of gesture, figure groups and architectural elements. Classical antiquity could serve as a model for civic ideals and moral narratives.\n\nClassical approaches remained important around the French Revolution and into the nineteenth century. The relationship with Romanticism was complex: the latter valued emotional and imaginative experiences, but many painters trained in classical methods continued using their techniques.",
+        "tr": "18. yüzyılda Avrupa'nın Antik Yunan ve Roma sanatına ve kültürüne olan ilgisi yoğunlaştı. Arkeolojik keşifler ve antik anıtların incelenmesi koleksiyoncuları, mimarları ve ressamları oran ve açıklığa önem vermeye yöneltti. Antikçağ bilgisi daha önceki Rönesans ve klasik resim gelenekleri aracılığıyla da aktarılıyordu.\n\nFransa'da kontrollü kompozisyon ve açıkça biçimlendirilmiş figürlere yönelik bu ilgi, seçkin sanat destekçileri arasında yaygın olan Rokoko konularına ve akıcı süslemeye alternatif oluşturdu. Jacques-Louis David'in 1785'te sergilenen Horatius Kardeşlerin Yemini tablosu, bir Roma anlatısını jestlerin, figür gruplarının ve mimari öğelerin titiz düzeniyle sundu. Antikçağ yurttaşlık idealleri ve ahlaki anlatılar için örnek olabiliyordu.\n\nKlasik yaklaşımlar Fransız Devrimi çevresinde ve 19. yüzyılda önemini sürdürdü. Romantizmle ilişkisi ise karmaşıktı: Romantik sanat duygu ve hayal gücüne değer verse de klasik yöntemlerle yetişen birçok ressam öğrendiği teknikleri kullanmaya devam etti."
+      },
+      "legacy": {
+        "en": "Its emphasis on classical forms influenced painting and design. It provided one of the traditions against which Romanticism defined some of its priorities, while also contributing to its artists' training.",
+        "tr": "Klasik biçimlere verdiği önem resmi ve tasarımı etkiledi. Romantizmin bazı önceliklerini karşısında tanımladığı geleneklerden biri oldu; aynı zamanda Romantik sanatçıların eğitimine katkıda bulundu."
+      }
+    },
+    "Naïve Art (Primitivism)": {
+      "name": {
+        "en": "Naïve Art (Primitivism)",
+        "tr": "Naif Sanat (veri seti etiketi: Primitivism)"
+      },
+      "approximate_period": {
+        "en": "No single period; many modern examples in the 19th–20th centuries",
+        "tr": "Tek bir dönem yoktur; birçok modern örnek 19.–20. yüzyıllardadır"
+      },
+      "origins": {
+        "en": "Multiple regions; no single founding center",
+        "tr": "Birçok bölge; tek bir kuruluş merkezi yoktur"
+      },
+      "definition": {
+        "en": "An umbrella dataset label for paintings with simplified, non-academic-looking representation; Naïve Art and Primitivism are historically distinct terms.",
+        "tr": "Akademik görünüme dayanmayan sadeleştirilmiş betimlemeleri bir araya getiren geniş veri seti etiketi; Naif Sanat ve Primitivism tarihsel olarak farklı kavramlardır."
+      },
+      "historical_context": {
+        "en": "Naïve art is often associated with self-taught makers, though trained artists may also adopt a naïve style. Visual appearance cannot establish an artist's education.",
+        "tr": "Naif sanat sıklıkla kendi kendini yetiştirmiş sanatçılarla ilişkilendirilir; eğitimli sanatçılar da bu üslubu benimseyebilir. Görünüm, sanatçının eğitimini kanıtlamaz."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Simplified figures and unconventional proportions",
+          "Flattened spatial organization in many works",
+          "Bold or clearly separated color areas",
+          "Decorative repetition and carefully described motifs"
+        ],
+        "tr": [
+          "Sade figürler ve alışılmadık oranlar",
+          "Birçok eserde düzleştirilmiş mekân düzeni",
+          "Güçlü veya belirgin ayrılmış renk alanları",
+          "Dekoratif tekrar ve özenle betimlenmiş motifler"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "Late 1800s",
+          "description": {
+            "en": "Self-taught artists including Henri Rousseau developed personal ways of depicting the world.",
+            "tr": "Henri Rousseau gibi kendi kendini yetiştiren sanatçılar kişisel betimleme yolları geliştirdi."
+          }
+        },
+        {
+          "period": "1900s–1910s",
+          "description": {
+            "en": "Rousseau created imaginary jungles that attracted attention in modern art circles.",
+            "tr": "Rousseau modern sanat çevrelerinin ilgisini çeken hayalî ormanlar yarattı."
+          }
+        },
+        {
+          "period": "20th century",
+          "description": {
+            "en": "The term continued as a broad category rather than a single unified movement.",
+            "tr": "Kavram tek bir bütünleşik akımdan ziyade geniş bir kategori olarak kullanılmaya devam etti."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Henri Rousseau",
+        "Séraphine Louis",
+        "André Bauchant"
+      ],
+      "example_artwork": {
+        "title": "The Dream",
+        "artist": "Henri Rousseau",
+        "date": "1910",
+        "collection": "MoMA",
+        "url": "https://www.moma.org/momaorg/shared/flattened_pages/moma_learning/henri-rousseau-the-dream-1910/",
+        "what_to_look_for": {
+          "en": "Compare the repeated plant forms, layered foliage and the improbable domestic sofa in the jungle.",
+          "tr": "Tekrarlanan bitkileri, katmanlı yaprakları ve ormandaki alışılmadık kanepeyi karşılaştır."
+        }
+      },
+      "visitor_tip": {
+        "en": "Notice the picture's own spatial rules instead of judging it by academic perspective; this is a visual description, not a judgment of skill.",
+        "tr": "Resmi akademik perspektife göre yargılamak yerine kendi mekân kurallarına bak; bu bir görsel tanımlamadır, beceri yargısı değildir."
+      },
+      "related_styles": [
+        "Surrealism",
+        "Expressionism"
+      ],
+      "distinguishing_note": {
+        "en": "Simplification and unusual perspective may also occur in other movements. Do not infer self-taught status or cultural identity from a photo.",
+        "tr": "Sadeleştirme ve alışılmadık perspektif başka akımlarda da görülebilir. Fotoğraftan eğitim durumu veya kültürel kimlik çıkarma."
+      },
+      "sources": [
+        {
+          "organization": "Getty Research Institute",
+          "title": "Art & Architecture Thesaurus: naive art",
+          "url": "https://www.getty.edu/vow/AATFullDisplay?find=&logic=&note=&subjectid=300263555"
+        },
+        {
+          "organization": "Musée Maillol",
+          "title": "The Wonderful World of the Naïve Painters",
+          "url": "https://museemaillol.com/en/the-wonderful-world-of-the-naive-painters-exhibition-at-the-jiushi-art-museum/"
+        },
+        {
+          "organization": "MoMA",
+          "title": "Primitive art (historical terminology)",
+          "url": "https://www.moma.org/collection/terms/primitive-art"
+        },
+        {
+          "organization": "MoMA",
+          "title": "Henri Rousseau. The Dream. 1910",
+          "url": "https://www.moma.org/momaorg/shared/flattened_pages/moma_learning/henri-rousseau-the-dream-1910/"
+        }
+      ],
+      "history_relationship_type": "not_a_single_reaction",
+      "reaction_to": {
+        "en": "Naïve Art was not one organized historical reaction. The term describes a broad artistic category, often associated with self-taught makers; Primitivism is a different historically contested concept. ArtLens preserves the WikiArt combined label for compatibility.",
+        "tr": "Naif Sanat tek bir örgütlü tarihsel tepki hareketi değildir. Kavram sıklıkla kendi kendini yetiştiren üreticilerle ilişkilendirilen geniş bir sanat kategorisidir. Primitivism ise tarihsel olarak tartışmalı ve farklı bir kavramdır. ArtLens, uyumluluk için WikiArt'ın birleşik sınıf etiketini korur."
+      },
+      "detailed_history": {
+        "en": "Naïve art is a descriptive category rather than a movement with an agreed founding date or program. It is often associated with artists who developed personal methods outside formal academic training, although trained artists can also adopt such a visual language. It should not automatically be equated with folk art, outsider art or an artist's cultural background.\n\nIn France, Henri Rousseau became a prominent example in the late nineteenth and early twentieth centuries. His imagined jungle scenes assembled carefully observed plant-like forms and invented settings into layered compositions. Artists such as Séraphine Louis and André Bauchant also developed distinctive personal approaches and were later presented together in exhibitions devoted to naïve painters.\n\nA separate historical term, Primitivism, has been used for ways in which modern artists appropriated or interpreted art from other cultures and earlier periods. Because its underlying cultural assumptions have been criticized, it should be explained rather than used as a value judgment. ArtLens's visual label does not establish an artist's background, intentions or training.",
+        "tr": "Naif sanat, üzerinde uzlaşılmış bir kuruluş tarihi ve programı bulunan bir akımdan çok tanımlayıcı bir kategoridir. Çoğu zaman akademik eğitim dışında kişisel yöntemler geliştiren sanatçılarla ilişkilendirilir; ancak eğitimli sanatçılar da böyle bir görsel anlatım benimseyebilir. Halk sanatıyla, outsider art kavramıyla veya sanatçının kültürel kimliğiyle otomatik olarak eş tutulmamalıdır.\n\nFransa'da Henri Rousseau, 19. yüzyıl sonu ile 20. yüzyıl başının önemli örneklerinden biri oldu. Hayal gücüne dayanan orman sahnelerinde dikkatle işlenmiş bitkisel biçimleri ve kurgusal ortamları katmanlı kompozisyonlar içinde birleştirdi. Séraphine Louis ve André Bauchant gibi sanatçılar da farklı kişisel yaklaşımlar geliştirdiler ve daha sonra naif ressamlara adanan sergilerde birlikte ele alındılar.\n\nAyrı bir tarihsel kavram olan Primitivism, modern sanatçıların başka kültürlerin ve önceki dönemlerin sanatından yararlanma veya bu sanatı yorumlama biçimlerini tanımlamak için kullanılmıştır. Altındaki kültürel varsayımlar eleştirildiğinden kavram bir değer yargısı olarak değil, bağlamıyla açıklanmalıdır. ArtLens'in görsel sınıflandırması sanatçının eğitimi, kimliği veya niyetini kanıtlamaz."
+      },
+      "legacy": {
+        "en": "These traditions demonstrate that a personal pictorial language need not follow academic conventions. They did not form one linear chain of stylistic influence or opposition.",
+        "tr": "Bu gelenekler kişisel resim dilinin akademik kurallara uymak zorunda olmadığını gösterir. Hepsi tek bir doğrusal etki veya tepki zinciri oluşturmaz."
+      }
+    },
+    "Baroque": {
+      "name": {
+        "en": "Baroque",
+        "tr": "Barok"
+      },
+      "approximate_period": {
+        "en": "Mainly 17th–early 18th century",
+        "tr": "Ağırlıkla 17. yüzyıl–18. yüzyıl başı"
+      },
+      "origins": {
+        "en": "Europe, with major centers in Italy, the Low Countries and Spain",
+        "tr": "Avrupa; özellikle İtalya, Aşağı Ülkeler ve İspanya"
+      },
+      "definition": {
+        "en": "An expressive style using movement, strong contrasts and dramatic organization to create visual and emotional involvement.",
+        "tr": "Hareket, güçlü karşıtlıklar ve dramatik düzenlemelerle izleyicide görsel ve duygusal etkileşim yaratan üslup."
+      },
+      "historical_context": {
+        "en": "After the Renaissance, diverse regional approaches conveyed religious, mythological, portrait and everyday subjects.",
+        "tr": "Rönesans sonrasında çeşitli bölgesel yaklaşımlar dinsel, mitolojik, portre ve gündelik konuları aktardı."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Strong contrasts of light and darkness in many works",
+          "Active poses, diagonals or theatrical groupings",
+          "Volumetric figures and varied material textures",
+          "Dramatic emotional emphasis"
+        ],
+        "tr": [
+          "Birçok eserde güçlü ışık-karanlık karşıtlığı",
+          "Hareketli duruşlar, diyagonaller veya teatral gruplamalar",
+          "Hacimli figürler ve farklı malzeme dokuları",
+          "Dramatik duygusal vurgu"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "Early 1600s",
+          "description": {
+            "en": "Caravaggio's dramatic contrasts inspired artists across Europe.",
+            "tr": "Caravaggio'nun dramatik karşıtlıkları Avrupa'daki sanatçılara ilham verdi."
+          }
+        },
+        {
+          "period": "Mid-1600s",
+          "description": {
+            "en": "Regional forms developed varied approaches to movement, illumination and narrative.",
+            "tr": "Bölgesel biçimler hareket, aydınlatma ve anlatıda çeşitli yaklaşımlar geliştirdi."
+          }
+        },
+        {
+          "period": "Early 1700s",
+          "description": {
+            "en": "Decorative and lighter approaches gained prominence in parts of Europe.",
+            "tr": "Avrupa'nın bazı bölgelerinde daha hafif ve dekoratif yaklaşımlar önem kazandı."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Caravaggio",
+        "Peter Paul Rubens",
+        "Gerrit van Honthorst",
+        "Rembrandt van Rijn"
+      ],
+      "example_artwork": {
+        "title": "The Concert",
+        "artist": "Gerrit van Honthorst",
+        "date": "1623",
+        "collection": "National Gallery of Art, Washington",
+        "url": "https://www.nga.gov/artworks/163184-concert",
+        "what_to_look_for": {
+          "en": "Observe the near-by group of musicians, expressive gestures and reflections on fabric.",
+          "tr": "Yakında toplanan müzisyenlere, anlatımlı jestlere ve kumaştaki yansımalara bak."
+        }
+      },
+      "visitor_tip": {
+        "en": "Identify the strongest light, the direction of movement and the way figures draw attention.",
+        "tr": "En güçlü ışığı, hareketin yönünü ve figürlerin dikkati nasıl topladığını belirle."
+      },
+      "related_styles": [
+        "Rococo",
+        "Northern Renaissance",
+        "Romanticism"
+      ],
+      "distinguishing_note": {
+        "en": "Darkness alone is insufficient; combine contrast with theatrical spatial and figurative organization.",
+        "tr": "Karanlık tek başına yetersizdir; kontrastı teatral mekân ve figür düzeniyle birlikte değerlendir."
+      },
+      "sources": [
+        {
+          "organization": "National Gallery of Art",
+          "title": "Baroque",
+          "url": "https://www.nga.gov/topics/baroque"
+        },
+        {
+          "organization": "National Gallery of Art",
+          "title": "Gerrit van Honthorst's The Concert",
+          "url": "https://www.nga.gov/exhibitions/gerrit-van-honthorsts-concert"
+        },
+        {
+          "organization": "Smarthistory",
+          "title": "Baroque art, an introduction",
+          "url": "https://smarthistory.org/a-beginners-guide-to-baroque-art/"
+        },
+        {
+          "organization": "Smarthistory",
+          "title": "Mannerism, an introduction",
+          "url": "https://smarthistory.org/mannerism-introduction/"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "France, 1600–1800 A.D.",
+          "url": "https://82nd-and-fifth.metmuseum.org/toah/ht/09/euwf.html"
+        }
+      ],
+      "history_relationship_type": "continuity_and_shift",
+      "reaction_to": {
+        "en": "Baroque grew from late Renaissance artistic developments, including responses to some of Mannerism's complexity. It was also shaped by religious reform, political power and changing markets; it was not a single rebellion against the Renaissance.",
+        "tr": "Barok, geç Rönesans'taki sanatsal gelişmelerden ve Maniyerizmin kimi karmaşık özelliklerine verilen yanıtlardan beslendi. Dinsel reform, siyasal güç ve değişen sanat piyasaları da rol oynadı; Rönesans'a karşı tek bir başkaldırı değildi."
+      },
+      "detailed_history": {
+        "en": "Around the turn of the seventeenth century, European artists explored ways to make painted space and narrative more immediate. In Catholic territories, debates following the Reformation encouraged compelling sacred imagery that could communicate clearly and engage viewers emotionally. Royal and aristocratic patrons also used large-scale art to express status and power.\n\nIn Italy, Caravaggio's dramatic light and close presentation of figures influenced artists across Europe. Rubens developed energetic figure groupings and movement in religious and mythological painting. In the Dutch Republic, a different setting for patronage supported portraits, landscapes and domestic or everyday subjects alongside ambitious narrative paintings.\n\nBy the early eighteenth century, the grand and dynamic language of Baroque decoration was evolving into lighter approaches in some settings, notably the French Rococo. Not every Baroque painting is dark or theatrical, and regional traditions are essential to understanding the period.",
+        "tr": "17. yüzyılın başlarında Avrupalı sanatçılar resmedilen mekânı ve anlatıyı izleyiciye daha dolaysız biçimde hissettirmenin yollarını araştırdılar. Katolik bölgelerde Reform sonrasında yaşanan dinsel tartışmalar, inanç konularını açık biçimde aktaran ve izleyiciyi duygusal olarak etkileyen imgeleri teşvik etti. Krallar ve aristokratlar da büyük ölçekli sanatı statü ve siyasal güçlerini göstermek için kullandılar.\n\nİtalya'da Caravaggio'nun dramatik ışığı ve figürleri izleyiciye yakın sunması Avrupa'daki sanatçıları etkiledi. Rubens dinsel ve mitolojik resimlerde hareketli figür grupları geliştirdi. Hollanda Cumhuriyeti'ndeki farklı sanat destekleme ve satın alma koşulları ise iddialı anlatı resimlerinin yanı sıra portreler, manzaralar ve gündelik yaşam konularını destekledi.\n\n18. yüzyılın başında Barok süslemenin görkemli ve hareketli dili bazı ortamlarda daha hafif yaklaşımlara, özellikle Fransız Rokokosuna dönüşüyordu. Her Barok eser karanlık veya teatral değildir; dönemin bölgesel geleneklerini tanımak doğru yorum için önemlidir."
+      },
+      "legacy": {
+        "en": "Baroque approaches to visual drama and movement influenced later painting and decoration. In France, Rococo adapted some decorative traditions into more intimate forms.",
+        "tr": "Barokun görsel drama ve hareket yaklaşımları sonraki resimleri ve süslemeyi etkiledi. Fransa'da Rokoko bazı dekoratif gelenekleri daha mahrem biçimlere uyarladı."
+      }
+    },
+    "Northern Renaissance": {
+      "name": {
+        "en": "Northern Renaissance",
+        "tr": "Kuzey Rönesansı"
+      },
+      "approximate_period": {
+        "en": "15th–16th centuries",
+        "tr": "15.–16. yüzyıllar"
+      },
+      "origins": {
+        "en": "Northern Europe, especially the Low Countries and German-speaking regions",
+        "tr": "Kuzey Avrupa, özellikle Aşağı Ülkeler ve Almanca konuşulan bölgeler"
+      },
+      "definition": {
+        "en": "A period of northern European art celebrated for close observation, highly detailed surfaces and innovative painting and printing techniques.",
+        "tr": "Yakın gözlem, çok ayrıntılı yüzeyler ve yenilikçi resim ile baskı yöntemleriyle tanınan Kuzey Avrupa sanat dönemi."
+      },
+      "historical_context": {
+        "en": "New uses of oil paint and reproducible printed images expanded ways of studying and representing the material world.",
+        "tr": "Yağlı boyanın yeni kullanımları ve çoğaltılabilir baskı görüntüleri fiziksel dünyayı inceleme ve betimleme olanaklarını genişletti."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Intricate textures and small reflections",
+          "Detailed objects, interiors and clothing",
+          "Layered color and convincing surface effects",
+          "Portraits, religious scenes and symbolic details"
+        ],
+        "tr": [
+          "İnce dokular ve küçük yansımalar",
+          "Ayrıntılı nesneler, iç mekânlar ve giysiler",
+          "Katmanlı renkler ve inandırıcı yüzey etkileri",
+          "Portreler, dinsel sahneler ve simgesel ayrıntılar"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "1400s",
+          "description": {
+            "en": "Painters such as Jan van Eyck explored meticulous surface and lighting effects.",
+            "tr": "Jan van Eyck gibi ressamlar titiz yüzey ve ışık etkilerini araştırdı."
+          }
+        },
+        {
+          "period": "Late 1400s–early 1500s",
+          "description": {
+            "en": "Printing helped images circulate and artists developed varied pictorial approaches.",
+            "tr": "Baskı, imgelerin dolaşımını kolaylaştırdı; sanatçılar farklı resimsel yaklaşımlar geliştirdi."
+          }
+        },
+        {
+          "period": "1500s",
+          "description": {
+            "en": "Religious and political change reshaped artistic subjects and patronage.",
+            "tr": "Dinsel ve siyasal değişimler sanatın konularını ve himaye düzenini dönüştürdü."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Jan van Eyck",
+        "Albrecht Dürer",
+        "Hieronymus Bosch"
+      ],
+      "example_artwork": {
+        "title": "The Arnolfini Portrait",
+        "artist": "Jan van Eyck",
+        "date": "1434",
+        "collection": "National Gallery, London",
+        "url": "https://www.nationalgallery.org.uk/paintings/jan-van-eyck-the-arnolfini-portrait",
+        "what_to_look_for": {
+          "en": "Inspect the convex mirror, fabric and surrounding objects; the identity and interpretation of the scene are debated.",
+          "tr": "Dışbükey aynayı, kumaşı ve çevredeki nesneleri incele; sahnenin kimliği ve yorumu tartışmalıdır."
+        }
+      },
+      "visitor_tip": {
+        "en": "Look closely at small details, reflections and material surfaces. They can carry meanings as well as demonstrate observational skill.",
+        "tr": "Küçük ayrıntılara, yansımalara ve malzeme yüzeylerine yakından bak. Gözlem becerisinin yanı sıra anlam da taşıyabilirler."
+      },
+      "related_styles": [
+        "Realism",
+        "Baroque"
+      ],
+      "distinguishing_note": {
+        "en": "Detailed naturalism is shared; historical subject matter, clothing and minute surface treatment can help distinguish the period.",
+        "tr": "Ayrıntılı doğalcılık ortaktır; tarihsel konu, giysi ve ince yüzey işleme dönemi ayırmaya yardımcı olabilir."
+      },
+      "sources": [
+        {
+          "organization": "Smarthistory",
+          "title": "Printing and painting in Northern Renaissance art",
+          "url": "https://smarthistory.org/reframing-art-history/printing-painting-northern-renaissance-art/"
+        },
+        {
+          "organization": "Smarthistory",
+          "title": "Northern Renaissance",
+          "url": "https://smarthistory.org/period-culture-style/renaissance/northern-renaissance/"
+        },
+        {
+          "organization": "National Gallery, London",
+          "title": "The Arnolfini Portrait",
+          "url": "https://www.nationalgallery.org.uk/paintings/jan-van-eyck-the-arnolfini-portrait"
+        }
+      ],
+      "history_relationship_type": "historical_development",
+      "reaction_to": {
+        "en": "The Northern Renaissance developed gradually from late medieval artistic practices. It was not simply a reaction to the Middle Ages or an imitation of the Italian Renaissance.",
+        "tr": "Kuzey Rönesansı geç Orta Çağ sanatsal uygulamalarından zaman içinde gelişti. Orta Çağ'a karşı basit bir tepki veya İtalyan Rönesansı'nın taklidi değildi."
+      },
+      "detailed_history": {
+        "en": "In fifteenth-century Northern Europe, inherited religious and courtly traditions continued while artists paid increasing attention to the appearance of the material world. In the Low Countries, painters such as Jan van Eyck made remarkable use of oil-based layers to describe light, fabric, skin, metal and minute details. The technique helped ordinary objects acquire an unusually powerful presence in a painting.\n\nDuring the late fifteenth and early sixteenth centuries, printed images circulated widely. Artists such as Albrecht Dürer worked across multiple media and contributed to an environment in which pictures and ideas could travel far beyond an individual workshop. Northern art also included Bosch's complex imaginative narratives, demonstrating that detailed observation was only one part of its variety.\n\nThe Reformation altered religious beliefs, institutions and audiences in the sixteenth century. Sacred imagery remained important in many settings, while portraits and other subjects gained different roles. The period is best understood through new media, patrons and ideas developing within earlier traditions.",
+        "tr": "15. yüzyıl Kuzey Avrupa'sında geçmişten gelen dinsel ve saray gelenekleri devam ederken sanatçılar fiziksel dünyanın görünüşüne giderek daha çok dikkat göstermeye başladılar. Aşağı Ülkeler'de Jan van Eyck gibi ressamlar yağlı boya katmanlarından yararlanarak ışığı, kumaşı, teni, metali ve küçük ayrıntıları olağanüstü titizlikle işlediler. Teknik, gündelik nesnelerin resim içinde güçlü bir görsel varlık kazanmasını sağladı.\n\n15. yüzyıl sonlarında ve 16. yüzyıl başlarında baskı görüntüleri yaygın biçimde dolaşmaya başladı. Albrecht Dürer gibi sanatçılar farklı araçlarla çalışarak resimlerin ve düşüncelerin tek bir atölyenin çok ötesine taşınabildiği bir ortamın gelişmesine katkıda bulundu. Bosch'un karmaşık hayalî anlatıları da Kuzey sanatının ayrıntılı gözlemden ibaret olmadığını gösterir.\n\n16. yüzyıldaki Reform hareketi dinsel inançları, kurumları ve izleyici çevrelerini değiştirdi. Pek çok ortamda dinsel imgeler önemini korurken portreler ve diğer konular farklı işlevler kazandı. Dönemi, önceki gelenekler içinde gelişen yeni araçlar, sanat destekçileri ve düşünceler üzerinden anlamak daha doğrudur."
+      },
+      "legacy": {
+        "en": "Its mastery of oil painting, surface description and visual details helped shape later northern European painting. Printmaking expanded the circulation of artworks and ideas.",
+        "tr": "Yağlı boya, yüzey betimleme ve görsel ayrıntı konusundaki ustalık sonraki Kuzey Avrupa resmini şekillendirmeye katkıda bulundu. Baskı teknikleri eserlerin ve fikirlerin dolaşımını genişletti."
+      }
+    },
+    "Romanticism": {
+      "name": {
+        "en": "Romanticism",
+        "tr": "Romantizm"
+      },
+      "approximate_period": {
+        "en": "Late 18th–mid-19th century; principal painting phase c. 1800–1850",
+        "tr": "18. yüzyıl sonu–19. yüzyıl ortası; resimde başlıca dönem yak. 1800–1850"
+      },
+      "origins": {
+        "en": "Europe, including Britain, France and German-speaking regions",
+        "tr": "Avrupa; Britanya, Fransa ve Almanca konuşulan bölgeler dâhil"
+      },
+      "definition": {
+        "en": "A diverse movement concerned with intense feeling, imagination, dramatic events and the overwhelming power of nature.",
+        "tr": "Yoğun duygu, hayal gücü, dramatik olaylar ve doğanın insanı aşan gücüyle ilgilenen çeşitli bir hareket."
+      },
+      "historical_context": {
+        "en": "Romantic artists gave individual experience and emotional intensity renewed significance, sometimes while retaining classical technique.",
+        "tr": "Romantik sanatçılar, zaman zaman klasik tekniği koruyarak bireysel deneyime ve duygusal yoğunluğa yeniden önem verdi."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Dramatic landscapes or emotionally charged events",
+          "Atmospheric illumination, storms or mist in many works",
+          "Energetic compositions and expressive poses",
+          "Emphasis on scale, imagination or personal response"
+        ],
+        "tr": [
+          "Dramatik manzaralar veya duygu yüklü olaylar",
+          "Birçok eserde atmosferik ışık, fırtına ya da sis",
+          "Hareketli kompozisyonlar ve anlatımlı duruşlar",
+          "Ölçek, hayal gücü veya kişisel tepkiye vurgu"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "Around 1800",
+          "description": {
+            "en": "Artists explored landscape and personal response to nature.",
+            "tr": "Sanatçılar manzarayı ve doğaya kişisel tepkiyi araştırdı."
+          }
+        },
+        {
+          "period": "1810s–1830s",
+          "description": {
+            "en": "Turner, Géricault and other artists employed dramatic events and atmospheres.",
+            "tr": "Turner, Géricault ve diğer sanatçılar dramatik olayları ve atmosferleri kullandı."
+          }
+        },
+        {
+          "period": "Mid-1800s",
+          "description": {
+            "en": "Romantic approaches continued alongside emerging Realism.",
+            "tr": "Romantik yaklaşımlar gelişmekte olan Realizmle birlikte sürdü."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Théodore Géricault",
+        "J. M. W. Turner",
+        "Eugène Delacroix",
+        "John Constable"
+      ],
+      "example_artwork": {
+        "title": "The Raft of the Medusa",
+        "artist": "Théodore Géricault",
+        "date": "1818–1819",
+        "collection": "Musée du Louvre",
+        "url": "https://www.louvre.fr/en/explore/visitor-trails/the-louvre-s-masterpieces/romanticism-topicality-sensuality",
+        "what_to_look_for": {
+          "en": "Look at the pyramidal figure arrangement, the threatening sea and the emotional intensity of the scene.",
+          "tr": "Piramidal figür düzenine, tehditkâr denize ve sahnenin duygusal yoğunluğuna bak."
+        }
+      },
+      "visitor_tip": {
+        "en": "Notice how the artist makes nature or an event feel powerful, terrifying, beautiful or emotionally charged.",
+        "tr": "Sanatçının doğayı veya bir olayı nasıl güçlü, ürkütücü, güzel ya da duygu yüklü kıldığına dikkat et."
+      },
+      "related_styles": [
+        "Realism",
+        "Neoclassicism",
+        "Baroque"
+      ],
+      "distinguishing_note": {
+        "en": "Dramatic atmosphere and individual experience matter more than drama alone; classical arrangements can still occur.",
+        "tr": "Dramın tek başına varlığından çok dramatik atmosfer ve bireysel deneyim önemlidir; klasik düzenler yine de görülebilir."
+      },
+      "sources": [
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Romanticism",
+          "url": "https://www.metmuseum.org/es/essays/romanticism"
+        },
+        {
+          "organization": "Musée du Louvre",
+          "title": "Romanticism, topicality, sensuality…",
+          "url": "https://www.louvre.fr/en/explore/visitor-trails/the-louvre-s-masterpieces/romanticism-topicality-sensuality"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Nineteenth-Century French Realism",
+          "url": "https://www.metmuseum.org/essays/nineteenth-century-french-realism"
+        }
+      ],
+      "history_relationship_type": "reaction_and_continuity",
+      "reaction_to": {
+        "en": "Romanticism questioned the sufficiency of Enlightenment reason and classical order, often in contrast to Neoclassicism. Nevertheless, several Romantic artists had classical training and retained its methods.",
+        "tr": "Romantizm, Aydınlanma'nın akıl ve düzen anlayışının yeterliliğini sorguladı ve çoğunlukla Neoklasisizmle karşıtlık içinde gelişti. Bununla birlikte klasik eğitim almış birçok Romantik sanatçı öğrendiği yöntemleri korudu."
+      },
+      "detailed_history": {
+        "en": "Around 1800, artistic and literary ideas emphasized individual feeling and imagination in the wake of profound political upheaval. The French Revolution and its aftermath had unsettled confidence in a fully rational and ordered society. Nature, with forces beyond human control, provided Romantic artists with an especially important subject.\n\nIn Britain, landscape painters explored how weather, light and the scale of the natural world could shape a viewer's emotional response. J. M. W. Turner investigated overwhelming natural effects. In France, artists such as Géricault gave dramatic contemporary events the force of major paintings; Delacroix explored intense color and expressive narrative. These examples show that Romanticism was not limited to landscapes.\n\nBy the middle of the nineteenth century, Romantic concerns persisted while Realism increasingly focused on observable contemporary life. Romanticism's significance was the elevation of the artist's subjective experience, not a uniform rejection of accuracy or classical composition.",
+        "tr": "1800'ler çevresinde büyük siyasal sarsıntıların ardından sanatsal ve edebî düşüncede bireysel duygu ile hayal gücü önem kazandı. Fransız Devrimi ve sonrasındaki gelişmeler, bütünüyle akılcı ve düzenli bir topluma duyulan güveni sarsmıştı. İnsanın kontrol edemediği güçleriyle doğa, Romantik sanatçılar için özellikle önemli bir konu hâline geldi.\n\nBritanya'da manzara ressamları hava koşullarının, ışığın ve doğanın büyüklüğünün izleyicinin duygusal tepkisini nasıl şekillendirdiğini araştırdı. J. M. W. Turner insanı aşan doğa etkilerini ele aldı. Fransa'da Géricault gibi sanatçılar güncel dramatik olayları büyük resimlerin konusu hâline getirdi; Delacroix yoğun renk ve dışavurumcu anlatımı araştırdı. Bu örnekler Romantizmin yalnızca manzaralardan ibaret olmadığını ortaya koyar.\n\n19. yüzyıl ortalarında Realizm gözlemlenebilir çağdaş yaşama giderek daha fazla odaklanırken Romantik ilgiler de sürdü. Romantizmin önemi doğruluğun veya klasik kompozisyonun tamamını reddetmesi değil, sanatçının öznel deneyimine verdiği yeni ağırlıktır."
+      },
+      "legacy": {
+        "en": "Its treatment of atmosphere, imagination and powerful emotions offered precedents for later expressive painting. Realism developed partly in opposition to certain Romantic subjects and ideals.",
+        "tr": "Atmosferi, hayal gücünü ve güçlü duyguları ele alma biçimi sonraki dışavurumcu resimlere öncüller sundu. Realizm de kısmen belirli Romantik konular ve ideallere karşı gelişti."
+      }
+    },
+    "Expressionism": {
+      "name": {
+        "en": "Expressionism",
+        "tr": "Dışavurumculuk"
+      },
+      "approximate_period": {
+        "en": "Early 20th century, especially 1900s–early 1920s",
+        "tr": "20. yüzyıl başı, özellikle 1900'ler–1920'lerin başı"
+      },
+      "origins": {
+        "en": "Central and Northern Europe; notably Germany",
+        "tr": "Orta ve Kuzey Avrupa; özellikle Almanya"
+      },
+      "definition": {
+        "en": "A range of artistic approaches emphasizing intense personal feeling through expressive color and altered forms.",
+        "tr": "Dışavurumcu renk ve değiştirilmiş biçimlerle yoğun kişisel duyguları vurgulayan çeşitli sanatsal yaklaşımlar."
+      },
+      "historical_context": {
+        "en": "Artists questioned academic conventions and explored modern urban anxiety, personal experiences and the effects of war.",
+        "tr": "Sanatçılar akademik kuralları sorgulayarak modern kent kaygısını, kişisel deneyimleri ve savaşın etkilerini araştırdı."
+      },
+      "visual_characteristics": {
+        "en": [
+          "Intense or non-naturalistic color contrasts",
+          "Distorted or simplified recognizable figures",
+          "Strong edges, abrupt angles and energetic marks",
+          "Subjective mood and emotional tension"
+        ],
+        "tr": [
+          "Yoğun veya doğal olmayan renk karşıtlıkları",
+          "Çarpıtılmış ya da sadeleştirilmiş tanınabilir figürler",
+          "Güçlü kenarlar, ani açılar ve hareketli izler",
+          "Öznel ruh hâli ve duygusal gerilim"
+        ]
+      },
+      "timeline": [
+        {
+          "period": "Early 1900s",
+          "description": {
+            "en": "Artists turned to expressive colors and simplified or distorted forms.",
+            "tr": "Sanatçılar dışavurumcu renklerle sadeleştirilmiş veya çarpıtılmış biçimlere yöneldi."
+          }
+        },
+        {
+          "period": "1910s",
+          "description": {
+            "en": "City life, human psychology and the First World War became important themes.",
+            "tr": "Kent yaşamı, insan psikolojisi ve Birinci Dünya Savaşı önemli konular oldu."
+          }
+        },
+        {
+          "period": "Early 1920s",
+          "description": {
+            "en": "Artists confronted the aftermath of war and modern social experience.",
+            "tr": "Sanatçılar savaş sonrasını ve modern toplumsal deneyimi ele aldı."
+          }
+        }
+      ],
+      "representative_artists": [
+        "Ernst Ludwig Kirchner",
+        "Edvard Munch",
+        "Max Pechstein",
+        "Käthe Kollwitz"
+      ],
+      "example_artwork": {
+        "title": "Street, Dresden",
+        "artist": "Ernst Ludwig Kirchner",
+        "date": "1908 (reworked 1919)",
+        "collection": "MoMA",
+        "url": "https://www.moma.org/s/ge/collection_ge/objbyartist/objbyartist_artid-3115_tech-6_role-1_sov.html",
+        "what_to_look_for": {
+          "en": "Notice the compressed city scene and the use of altered figures and color to convey tension.",
+          "tr": "Sıkışık kent sahnesine, değiştirilmiş figür ve renklerle gerilimin aktarılmasına dikkat et."
+        }
+      },
+      "visitor_tip": {
+        "en": "Consider which distortions and color choices seem to contribute to the mood instead of merely recording appearances.",
+        "tr": "Hangi çarpıtmaların ve renk seçimlerinin salt görünümü kaydetmek yerine ruh hâline katkı sağladığını düşün."
+      },
+      "related_styles": [
+        "Post-Impressionism",
+        "Abstract Expressionism",
+        "Naïve Art (Primitivism)"
+      ],
+      "distinguishing_note": {
+        "en": "Color and brushwork may overlap with other movements; compare the role of emotional deformation and recognizable subjects.",
+        "tr": "Renk ve fırça izleri başka akımlarla örtüşebilir; duygusal biçim bozmanın ve tanınabilir konuların rolünü karşılaştır."
+      },
+      "sources": [
+        {
+          "organization": "MoMA",
+          "title": "Expressionism",
+          "url": "https://www.moma.org/collection/terms/expressionism"
+        },
+        {
+          "organization": "MoMA",
+          "title": "Ernst Ludwig Kirchner",
+          "url": "https://www.moma.org/artists/3115-ernst-ludwig-kirchner"
+        },
+        {
+          "organization": "The Metropolitan Museum of Art",
+          "title": "Post-Impressionism",
+          "url": "https://www.metmuseum.org/de/essays/post-impressionism"
+        },
+        {
+          "organization": "MoMA",
+          "title": "Abstract Expressionism",
+          "url": "https://www.moma.org/collection/terms/abstract-expressionism"
+        }
+      ],
+      "history_relationship_type": "reaction_and_continuity",
+      "reaction_to": {
+        "en": "Expressionism challenged academic rules and conventional social values, prioritizing subjective experience over polished likeness. Its artists also learned from Post-Impressionists and other expressive predecessors.",
+        "tr": "Dışavurumculuk akademik kuralları ve yerleşik toplumsal değerleri sorgulayarak kusursuz benzerlikten çok öznel deneyime öncelik verdi. Sanatçıları Post-Empresyonistlerden ve diğer dışavurumcu öncüllerden de öğrendi."
+      },
+      "detailed_history": {
+        "en": "In the early twentieth century, many European artists sought visual alternatives to academic convention while confronting the tensions of modern urban life. Artists including Vincent van Gogh and Edvard Munch provided precedents for using color and altered form to convey subjective experiences. These experiments encouraged new approaches rather than a single style.\n\nIn 1905, Ernst Ludwig Kirchner and other artists established Die Brücke in Dresden. Its members sought a more immediate manner of making images and explored simplified, flattened forms, vivid contrasts and printmaking. Expressionist artists could use a street, a portrait or a landscape as a vehicle for personal feeling rather than only a description of appearances.\n\nDuring the First World War and its aftermath, many works addressed human vulnerability, anxiety and social experience. Painting, prints and other media offered different routes to expressive aims. The movement's variety makes it important to distinguish purposeful emotional distortion from the mere use of strong colors.",
+        "tr": "20. yüzyılın başında birçok Avrupalı sanatçı, modern kent yaşamının gerilimleriyle yüzleşirken akademik kurallara görsel alternatifler aradı. Vincent van Gogh ve Edvard Munch gibi sanatçılar, öznel deneyimi aktarmak için renk ve değiştirilmiş biçimlerin kullanımına örnek oldular. Bu deneyler tek tip bir üsluptan çok yeni yaklaşımları teşvik etti.\n\n1905'te Ernst Ludwig Kirchner ve başka sanatçılar Dresden'de Die Brücke grubunu kurdular. Grup üyeleri daha dolaysız bir imge üretme yolu arayarak sadeleştirilmiş ve düzleştirilmiş biçimleri, canlı karşıtlıkları ve baskı tekniklerini araştırdılar. Dışavurumcu sanatçılar bir sokağı, portreyi veya manzarayı yalnızca görünüşünü betimlemek yerine kişisel duyguyu taşıyan bir araç olarak kullanabiliyorlardı.\n\nBirinci Dünya Savaşı ve sonrasında pek çok eser insanın kırılganlığını, kaygıyı ve toplumsal deneyimi ele aldı. Resim, baskı ve diğer araçlar dışavurumcu amaçların farklı yollarla gerçekleştirilmesini sağladı. Akımın çeşitliliği nedeniyle amaçlı duygusal biçim bozma ile yalnızca güçlü renk kullanımı birbirinden ayrılmalıdır."
+      },
+      "legacy": {
+        "en": "Expressionist approaches established important precedents for later expressive art. The later American movement called Abstract Expressionism has related expressive aims but a distinct history and stronger emphasis on abstraction.",
+        "tr": "Dışavurumcu yaklaşımlar sonraki dışavurumcu sanat için önemli öncüller oluşturdu. Daha sonra Amerika'da gelişen Soyut Dışavurumculuk benzer ifade amaçlarına sahip olsa da farklı bir tarihçesi ve soyutlamaya daha güçlü vurgusu vardır."
+      }
+    }
+  },
+  "history_note": {
+    "en": "Historical narratives describe developments and relationships, not strict causal chains. Reaction classifications are editorial summaries, not model predictions. The paragraph fields are intended for expanded museum-guide reading.",
+    "tr": "Tarihçeler gelişim ve ilişkileri anlatır; katı neden-sonuç zincirleri değildir. Tepki türleri editoryal özetlerdir, model tahmini değildir. Paragraf alanları müze rehberinde ayrıntılı okuma için hazırlanmıştır."
+  }
+}

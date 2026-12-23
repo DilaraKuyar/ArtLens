@@ -341,6 +341,194 @@ class TestFastAPI(unittest.TestCase):
         self.assertEqual(resp.status_code, 503)
         self.assertIn("style_resnet50.pt", resp.json()["detail"])
 
+    def test_analyze_dip_mode_default_uses_auto_dip(self):
+        captured: list[tuple[bool, bool]] = []
+        mock_result = {
+            "styles": [{"name": "Post_Impressionism", "confidence": 0.7}],
+            "style_confident": True,
+            "match": {
+                "found": False,
+                "id": None,
+                "title": None,
+                "artist": None,
+                "style": None,
+                "genre": None,
+                "year": None,
+                "similarity": None,
+            },
+        }
+
+        def fake_analyze(img, use_dip=True, auto_dip=True):
+            captured.append((use_dip, auto_dip))
+            return img, mock_result
+
+        with patch("backend.main.analyze", side_effect=fake_analyze):
+            resp = self.client.post(
+                "/api/analyze",
+                files={"file": ("artwork.jpg", _make_jpeg_bytes(40, 60), "image/jpeg")},
+            )
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(captured, [(True, True)])
+
+    def test_analyze_dip_mode_auto_full_off(self):
+        mock_result = {
+            "styles": [{"name": "Post_Impressionism", "confidence": 0.7}],
+            "style_confident": True,
+            "match": {
+                "found": False,
+                "id": None,
+                "title": None,
+                "artist": None,
+                "style": None,
+                "genre": None,
+                "year": None,
+                "similarity": None,
+            },
+        }
+
+        expected = {
+            "auto": (True, True),
+            "full": (True, False),
+            "off": (False, False),
+        }
+        for mode, expected_flags in expected.items():
+            captured: list[tuple[bool, bool]] = []
+
+            def fake_analyze(img, use_dip=True, auto_dip=False):
+                captured.append((use_dip, auto_dip))
+                return img, mock_result
+
+            with patch("backend.main.analyze", side_effect=fake_analyze):
+                resp = self.client.post(
+                    "/api/analyze",
+                    files={"file": ("artwork.jpg", _make_jpeg_bytes(40, 60), "image/jpeg")},
+                    data={"dip_mode": mode},
+                )
+
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(captured, [expected_flags])
+
+    def test_analyze_invalid_dip_mode_returns_400(self):
+        resp = self.client.post(
+            "/api/analyze",
+            files={"file": ("artwork.jpg", _make_jpeg_bytes(40, 60), "image/jpeg")},
+            data={"dip_mode": "invalid"},
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("dip_mode", resp.json()["detail"])
+
+    def test_analyze_without_include_processed_image_omits_preview(self):
+        mock_result = {
+            "styles": [{"name": "Post_Impressionism", "confidence": 0.7}],
+            "style_confident": True,
+            "match": {
+                "found": False,
+                "id": None,
+                "title": None,
+                "artist": None,
+                "style": None,
+                "genre": None,
+                "year": None,
+                "similarity": None,
+            },
+        }
+        with patch("backend.main.analyze", side_effect=lambda img, **kw: (img, mock_result)):
+            resp = self.client.post(
+                "/api/analyze",
+                files={"file": ("artwork.jpg", _make_jpeg_bytes(40, 60), "image/jpeg")},
+            )
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotIn("processed_image", resp.json())
+
+    def test_analyze_with_include_processed_image_returns_valid_jpeg_preview(self):
+        import base64
+
+        mock_result = {
+            "styles": [{"name": "Post_Impressionism", "confidence": 0.7}],
+            "style_confident": True,
+            "match": {
+                "found": False,
+                "id": None,
+                "title": None,
+                "artist": None,
+                "style": None,
+                "genre": None,
+                "year": None,
+                "similarity": None,
+            },
+        }
+        with patch("backend.main.analyze", side_effect=lambda img, **kw: (img, mock_result)):
+            resp = self.client.post(
+                "/api/analyze",
+                files={"file": ("artwork.jpg", _make_jpeg_bytes(40, 60), "image/jpeg")},
+                data={"dip_mode": "auto", "include_processed_image": "true"},
+            )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertIn("processed_image", body)
+        preview = body["processed_image"]
+        self.assertEqual(preview["mime_type"], "image/jpeg")
+        self.assertEqual(preview["width"], 60)
+        self.assertEqual(preview["height"], 40)
+        decoded = Image.open(BytesIO(base64.b64decode(preview["base64"])))
+        self.assertEqual(decoded.format, "JPEG")
+        self.assertEqual(decoded.size, (60, 40))
+
+    def test_analyze_include_processed_image_with_all_dip_modes(self):
+        mock_result = {
+            "styles": [{"name": "Post_Impressionism", "confidence": 0.7}],
+            "style_confident": True,
+            "match": {
+                "found": False,
+                "id": None,
+                "title": None,
+                "artist": None,
+                "style": None,
+                "genre": None,
+                "year": None,
+                "similarity": None,
+            },
+        }
+        for mode in ("auto", "full", "off"):
+            with patch("backend.main.analyze", side_effect=lambda img, **kw: (img, mock_result)):
+                resp = self.client.post(
+                    "/api/analyze",
+                    files={"file": ("artwork.jpg", _make_jpeg_bytes(40, 60), "image/jpeg")},
+                    data={"dip_mode": mode, "include_processed_image": "true"},
+                )
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn("processed_image", resp.json())
+
+    def test_analyze_preview_encoding_failure_preserves_analysis_result(self):
+        mock_result = {
+            "styles": [{"name": "Post_Impressionism", "confidence": 0.7}],
+            "style_confident": True,
+            "match": {
+                "found": False,
+                "id": None,
+                "title": None,
+                "artist": None,
+                "style": None,
+                "genre": None,
+                "year": None,
+                "similarity": None,
+            },
+        }
+        with (
+            patch("backend.main.analyze", side_effect=lambda img, **kw: (img, mock_result)),
+            patch("backend.main._encode_processed_preview", return_value=None),
+        ):
+            resp = self.client.post(
+                "/api/analyze",
+                files={"file": ("artwork.jpg", _make_jpeg_bytes(40, 60), "image/jpeg")},
+                data={"include_processed_image": "true"},
+            )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body["styles"][0]["name"], "Post_Impressionism")
+        self.assertNotIn("processed_image", body)
+
 
 if __name__ == "__main__":
     unittest.main()
